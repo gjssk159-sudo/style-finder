@@ -1,0 +1,25 @@
+name: 상품 사진 임베딩(수동)
+# #25 사진으로 비슷한 옷 찾기 — 임베딩 없는 상품만 계산. 매일 수집(collect.yml)에도 같은 단계가 있고, 이건 바로 돌려 보거나 처음 채울 때 쓴다.
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: '최대 개수'
+        default: '8000'
+
+jobs:
+  embed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 의존성 설치
+        run: npm ci
+      - name: 임베딩 계산
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node src/embed.js --max=${{ github.event.inputs.max }} --concurrency=4

@@ -109,3 +109,11 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
         run: node src/warm-thumbs.js --since-days=2
+      # #25 사진으로 비슷한 옷 찾기: 임베딩 없는 상품만 계산(처음 2.8만 개는 하루 8천 개씩 며칠에 나눠 채움). 실패해도 수집·적재에는 영향 없음
+      - name: 상품 사진 임베딩 계산
+        continue-on-error: true
+        timeout-minutes: 120
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: node src/embed.js --max=8000 --concurrency=4
