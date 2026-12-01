@@ -146,6 +146,7 @@
   .cart-cnt { display: inline-block; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--accent); color: var(--paper); font-size: 11px; font-weight: 600; line-height: 18px; text-align: center; letter-spacing: 0; margin-left: 4px; }
   .cart-cnt[hidden] { display: none; }
   /* #16 홈 위 넘겨 보는 큰 카드(모바일만) */
+  button, a, label, select, summary, [onclick], [role=button], .chip, .card, .hero-slide { touch-action: manipulation; } /* 빠르게 두 번 누를 때 화면이 확대되던 것 막기(손가락 벌려 확대는 그대로) */
   .hero { display: none; }
   .hero[hidden] { display: none !important; } /* PC 설정(display:block)이 숨김을 덮어 빈 검은 카드가 보이던 것 막기 */
   .hero-track { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scroll-padding: 0 16px; padding: 0 16px; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
@@ -661,11 +662,6 @@
   .ai-drop { border: 1.8px dashed #cfd3d1; border-radius: 18px; height: 138px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--sub); font-size: 13px; background: #fafafa; }
   .ai-drop b { color: var(--ink); font-size: 14px; }
   .ai-drop svg { width: 26px; height: 26px; fill: none; stroke: #777; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .ai-soon { display: flex; gap: 12px; align-items: center; }
-  .ai-soon .ic { width: 46px; height: 46px; border-radius: 15px; background: #f3f4f3; display: grid; place-items: center; flex: none; }
-  .ai-soon .ic svg { width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-  .ai-soon b { display: block; font-size: 14.5px; margin-bottom: 3px; }
-  .ai-soon span { font-size: 12px; color: var(--sub); line-height: 1.45; }
   .ai-pill { margin-left: auto; flex: none; font-size: 12px; font-weight: 700; background: #e6f7f0; color: #177656; padding: 4px 10px; border-radius: 10px; }
   .nav-links .nav-ai svg { stroke-width: 1.5; }
   @media (max-width: 700px) {
@@ -689,7 +685,7 @@
     .row { gap: 0; min-width: 0; }
     .search-wrap { flex: 1 1 100%; background: #fff; border: 0; border-radius: 14px; height: 46px; }
     .search-wrap svg { left: 15px; }
-    input[type=text]#q { height: 46px; padding: 0 14px 0 42px; font-size: 15px; }
+    input[type=text]#q { height: 46px; padding: 0 14px 0 42px; font-size: 16px; } /* 16px 미만이면 아이폰이 누를 때 화면을 확대함 */
 
     /* 내 폴더 카드 */
     .fcard, .fcard[hidden] { display: none; } /* #16 홈 폴더 카드 없앰 — 하단바 "내 폴더"로 */
@@ -740,10 +736,11 @@
     .tool-chip::after { content: ''; width: 6px; height: 6px; margin: -3px 0 0 4px; border-right: 1.6px solid currentColor; border-bottom: 1.6px solid currentColor; transform: rotate(45deg); }
     .tool-chip.on { color: var(--accent-ink); font-weight: 600; }
     #sortSlot { flex: none; display: flex; align-items: center; height: 16px; padding-right: 0; margin-right: 0; }
+    #sortSlot select { height: 45px; margin: -14px -14px -14px 0; transform: scale(.8125); transform-origin: left center; } /* 글자 값은 16px(아이폰 확대 방지), 보이는 크기는 13px 그대로 */
     #stockSlot { flex: none; display: block; margin-left: auto; } /* 품절 제외는 오른쪽 끝(위 카테고리 줄과 같은 오른쪽 여백) */
     .toolrow .tool-chip, .toolrow .tool-sep { display: none; } /* 색상·사이즈는 필터 안으로 */
     .tool-sep { flex: none; width: 1px; height: 16px; margin: 0; background: var(--line); } /* 색상과 사이즈 사이 구분선(정렬 옆 선과 같은 모양) */
-    .toolrow select { display: block; width: auto; field-sizing: content; height: 36px; margin: -10px 0; padding: 0 22px 0 8px; border: 0; border-radius: 10px; background-color: transparent; background-position: right 4px center; font-size: 13px; font-weight: 500; color: var(--ink); max-width: none; }
+    .toolrow select { display: block; width: auto; field-sizing: content; height: 36px; margin: -10px 0; padding: 0 22px 0 8px; border: 0; border-radius: 10px; background-color: transparent; background-position: right 4px center; font-size: 16px; font-weight: 500; color: var(--ink); max-width: none; }
     /* 품절 제외: 체크박스 모양(켜면 초록 네모에 ✓) */
     .toolrow label.chk { position: relative; display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 0 0 7px; border-radius: 10px; background: none; color: var(--ink); font-size: 13px; font-weight: 500; white-space: nowrap; }
     .toolrow label.chk::before { content: ''; flex: none; width: 16px; height: 16px; box-sizing: border-box; border: 1.5px solid var(--sub); border-radius: 4px; display: grid; place-items: center; color: var(--paper); font-size: 11px; font-weight: 800; line-height: 1; }
@@ -1026,7 +1023,7 @@ html.intro-on, html.intro-on body { overflow: hidden; }
           <button type="button" class="hero-slide hs-ink" data-hero="foryou"><span class="hero-pics" id="dfPics" aria-hidden="true"></span><span class="hero-grain" aria-hidden="true"></span><span class="hero-chip" id="dfChip" hidden>취향 일치 <em id="dfMatch"></em></span><span class="hero-n">1/4</span><span class="hero-txt"><small id="dfEyebrow">취향 저격 추천 브랜드</small><b>Taste Match</b><span class="hero-sub" id="dfSub">브랜드를 더 담으시면 취향을 분석해 추천해 드립니다</span></span></button>
           <button type="button" class="hero-slide hs-accent" data-hero="season"><span class="hero-pics" id="dsPics" aria-hidden="true"></span><span class="hero-grain" aria-hidden="true"></span><span class="hero-snow" id="dsFx" aria-hidden="true"></span><span class="hero-n">2/4</span><span class="hero-txt"><small id="dsEyebrow">이번 계절</small><b id="dsTitle">Winter</b><span class="hero-sub" id="dsSub"></span></span></button>
           <button type="button" class="hero-slide hs-ink" data-hero="recent"><span class="hero-pics" id="dnPics" aria-hidden="true"></span><span class="hero-grain" aria-hidden="true"></span><span class="hero-chip live">LIVE · <em id="dnBig">0</em>개</span><span class="hero-n">3/4</span><span class="hero-txt"><small>내 폴더에 최근 들어온 상품</small><b>New In</b><span class="hero-sub" id="dnSub">내 폴더에 새로 들어온 상품</span></span></button>
-          <button type="button" class="hero-slide hs-ink" data-hero="ai"><span class="hero-pics" id="daPics" aria-hidden="true"></span><span class="hero-grain" aria-hidden="true"></span><span class="hero-n">4/4</span><span class="hero-txt"><small>AI 서비스</small><b>AI Finder</b><span class="hero-sub">사진으로 비슷한 옷 찾기 · 가상 피팅(준비 중)</span></span></button>
+          <button type="button" class="hero-slide hs-ink" data-hero="ai"><span class="hero-pics" id="daPics" aria-hidden="true"></span><span class="hero-grain" aria-hidden="true"></span><span class="hero-n">4/4</span><span class="hero-txt"><small>AI 서비스</small><b>AI Finder</b><span class="hero-sub">사진 한 장으로 내 폴더에서 비슷한 옷 찾기</span></span></button>
         </div>
       </section>
       <div class="filter-box">
@@ -1286,6 +1283,7 @@ html.intro-on, html.intro-on body { overflow: hidden; }
     </div>
     <div class="stat-row" id="folderFilterRow">
       <button type="button" class="stat-tile active" data-filter="all" onclick="setFolderListFilter('all')"><span class="n" id="statAll">–</span><span class="l">등록된 브랜드</span></button>
+      <button type="button" class="stat-tile" data-filter="checked" onclick="setFolderListFilter('checked')"><span class="n" id="statChecked">–</span><span class="l">담은 브랜드</span></button>
       <button type="button" class="stat-tile" data-filter="mine" onclick="setFolderListFilter('mine')"><span class="n" id="statMine">–</span><span class="l">내가 등록한 브랜드</span></button>
     </div>
     <input type="text" id="folderSearch" placeholder="브랜드 검색…" oninput="renderFolderList()">
@@ -1340,7 +1338,6 @@ html.intro-on, html.intro-on body { overflow: hidden; }
   <div class="ai-hero"><small>AI</small><h1>사진 한 장으로<br>내 폴더에서 찾아 드립니다</h1><p>마음에 든 옷 사진을 올리면 내 폴더 브랜드에서 가장 비슷한 옷을 골라 드립니다.</p></div>
   <div class="ai-card"><h2>비슷한 옷 찾기</h2>
     <div class="ai-drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>사진 올리기</b>캡처나 촬영한 옷 사진<span class="ai-pill" style="margin:4px 0 0">준비 중</span></div></div>
-  <div class="ai-card"><div class="ai-soon"><div class="ic"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 8v7M7 11l5-1 5 1M9 21l3-6 3 6"/></svg></div><div><b>가상 피팅</b><span>내 전신사진 + 상품 실측으로<br>핏을 미리 확인합니다</span></div><span class="ai-pill">준비 중</span></div></div>
 </div></section>
 <nav class="tabbar" aria-label="메뉴">
   <button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg>홈</button>

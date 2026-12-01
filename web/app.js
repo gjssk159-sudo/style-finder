@@ -235,6 +235,8 @@ function renderBrandStats() {
   const mine = document.getElementById('statMine');
   if (all) all.textContent = fmtN(s.total);
   if (mine) mine.textContent = fmtN(s.mine);
+  const checked = document.getElementById('statChecked');
+  if (checked) checked.textContent = fmtN(allBrands.filter((b) => myFolderIds.includes(b.id)).length);
 }
 function openAddDialog() {
   addDialog.showModal();
@@ -617,7 +619,7 @@ async function loadAllBrands() {
   renderBrandFilter();
 }
 
-let folderListFilter = 'all'; // 'all' | 'mine' — 폴더 다이얼로그 브랜드 목록 필터
+let folderListFilter = 'all'; // 'all' | 'checked'(이 폴더에 담은 브랜드만) | 'mine' — 폴더 다이얼로그 브랜드 목록 필터
 function setFolderListFilter(f) {
   folderListFilter = f;
   for (const btn of document.querySelectorAll('#folderFilterRow .stat-tile')) {
@@ -803,7 +805,9 @@ function renderSizeFilter() {
 
 function currentFilteredBrands() {
   const q = foldAccents(document.getElementById('folderSearch').value || '');
-  const base = folderListFilter === 'mine' ? allBrands.filter((b) => b.added_by === currentUser.id) : allBrands;
+  // 'checked': 브랜드가 수백·수천 개여도 이 폴더에 담은 것만 모아 보고 관리하게(#25 사용자 요청)
+  const base = folderListFilter === 'mine' ? allBrands.filter((b) => b.added_by === currentUser.id)
+    : folderListFilter === 'checked' ? allBrands.filter((b) => myFolderIds.includes(b.id)) : allBrands;
   return base.filter((b) => foldAccents(b.name).includes(q));
 }
 
@@ -857,6 +861,8 @@ function renderFolderList() {
     })
     .join('') || (folderListFilter === 'mine'
       ? '<div style="padding:12px;color:#a1a1aa">아직 등록한 브랜드가 없습니다.</div>'
+      : folderListFilter === 'checked'
+      ? '<div style="padding:12px;color:#a1a1aa">이 폴더에 담은 브랜드가 없습니다.</div>'
       : '<div style="padding:12px;color:#a1a1aa">결과 없음</div>');
 }
 
@@ -908,6 +914,7 @@ async function toggleFolder(brandId, add) {
   msg.className = 'ok';
   msg.textContent = `${folderName}: ${myFolderIds.length}개 브랜드`;
   renderBrandFilter();
+  renderBrandStats(); // "담은 브랜드" 숫자 바로 갱신(목록은 그대로 둬서 실수로 푼 체크를 다시 켤 수 있게)
   updateFolderNavLabel();
 }
 
