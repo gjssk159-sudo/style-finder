@@ -56,6 +56,7 @@ async function open(browser, { login, width = 390, height = 844, demoRank = fals
     calls.push({ method: r.method(), path: u.pathname, query: decodeURIComponent(u.search) });
     if (u.pathname.startsWith('/auth/')) return route.fulfill({ json: user });
     if (u.pathname.startsWith('/functions/')) return route.fulfill({ json: { id: 999, status: 'active' } });
+    if (u.pathname.endsWith('/rpc/match_products')) return route.fulfill({ json: [{ id: 1001, similarity: 0.93 }, { id: 1000, similarity: 0.88 }] }); // #25 사진으로 찾기
     if (u.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ json: null });
     const rows = tables[u.pathname.replace('/rest/v1/', '')] || [];
     const single = /vnd\.pgrst\.object/.test(r.headers()['accept'] || '');
@@ -577,6 +578,24 @@ await p.evaluate(() => hideAiView());
   await v.page.waitForTimeout(1500);
   const q = v.calls.slice(n).filter((c) => c.path.endsWith('/product_group') && /categories=ov/.test(c.query)).map((c) => { const m = String(c.query).match(/categories=ov\.([^&]*)/)[1]; let s = m; try { s = decodeURIComponent(m); } catch {} return 'categories=ov.' + s; });
   note('볼캡(캡/야구모자) 칩을 누르면 cap만 찾는다(비니·버킷햇 제외)', q.length > 0 && q.every((x) => /\{?cap\}?$/.test(x) && !/beanie/.test(x)), JSON.stringify(q));
+  await v.ctx.close();
+}
+// #25 사진으로 비슷한 옷 찾기: 사진을 고르면(가짜 계산) 내 폴더 브랜드로 match_products 를 묻고, 결과를 "사진으로 찾은 상품"으로 보여 준다
+{
+  const v = await open(browser, { login: true });
+  await v.page.waitForTimeout(1200);
+  await v.page.evaluate(() => { window.__vfindStub = async () => Array(512).fill(0).map((_, i) => (i === 0 ? 1 : 0)); document.querySelector('[data-hero=ai]').click(); });
+  await v.page.waitForTimeout(500);
+  const drop = await v.page.evaluate(() => ({ input: !!document.querySelector('#vfDrop input[type=file][accept="image/*"]'), soon: /준비 중/.test(document.getElementById('aiView').textContent), fitting: /가상 피팅/.test(document.body.textContent) }));
+  note('AI 화면: 사진 올리기 칸이 진짜 파일 선택이고 "준비 중"·가상 피팅 문구 없음', drop.input && !drop.soon && !drop.fitting, JSON.stringify(drop));
+  const n = v.calls.length;
+  await v.page.setInputFiles('#vfFile', { name: 'q.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+  await v.page.waitForTimeout(2000);
+  const rpc = v.calls.slice(n).find((c) => c.path.endsWith('/rpc/match_products') && c.method === 'POST');
+  const r = await v.page.evaluate(() => ({ ai: !document.getElementById('aiView').hidden, tag: [...document.querySelectorAll('#meta .mtag')].map((x) => x.textContent).join('/') }));
+  const q = v.calls.slice(n).find((c) => c.path.endsWith('/product_group') && /id=in\.\(1001,1000\)/.test(c.query));
+  note('사진으로 찾기: 검색 함수를 부르고, 결과 상품(닮은 순)만 목록에 "사진으로 찾은 상품"으로 보여 준다', !!rpc && !r.ai && /사진으로 찾은 상품/.test(r.tag) && !!q, JSON.stringify([!!rpc, r, !!q]));
+  note('사진으로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
   await v.ctx.close();
 }
 // #22 페이지 번호: 1~5 번호를 눌러 바로 이동, 지금 페이지가 가운데

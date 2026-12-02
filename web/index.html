@@ -661,6 +661,13 @@
   .ai-card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; text-transform: none; }
   .ai-drop { border: 1.8px dashed #cfd3d1; border-radius: 18px; height: 138px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--sub); font-size: 13px; background: #fafafa; }
   .ai-drop b { color: var(--ink); font-size: 14px; }
+  label.ai-drop { position: relative; cursor: pointer; overflow: hidden; }
+  label.ai-drop.busy { pointer-events: none; opacity: .75; }
+  #vfPreview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--paper); }
+  #vfPreview:not([hidden]) ~ svg, #vfPreview:not([hidden]) ~ b { visibility: hidden; }
+  .vf-state { margin: 10px 2px 0; font-size: 13px; line-height: 1.5; color: var(--ink); word-break: keep-all; overflow-wrap: anywhere; }
+  .vf-state[hidden] { display: none; }
+  .vf-note { margin: 8px 2px 0; font-size: 12px; color: var(--sub); word-break: keep-all; }
   .ai-drop svg { width: 26px; height: 26px; fill: none; stroke: #777; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
   .ai-pill { margin-left: auto; flex: none; font-size: 12px; font-weight: 700; background: #e6f7f0; color: #177656; padding: 4px 10px; border-radius: 10px; }
   .nav-links .nav-ai svg { stroke-width: 1.5; }
@@ -1337,7 +1344,9 @@ html.intro-on, html.intro-on body { overflow: hidden; }
   <div class="ai-top"><p class="logo" onclick="resetAll()" aria-label="My Select Shop"><span class="logo-mark"></span>MY SELECT SHOP</p><button type="button" class="ai-back" id="aiBack">돌아가기</button></div>
   <div class="ai-hero"><small>AI</small><h1>사진 한 장으로<br>내 폴더에서 찾아 드립니다</h1><p>마음에 든 옷 사진을 올리면 내 폴더 브랜드에서 가장 비슷한 옷을 골라 드립니다.</p></div>
   <div class="ai-card"><h2>비슷한 옷 찾기</h2>
-    <div class="ai-drop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>사진 올리기</b>캡처나 촬영한 옷 사진<span class="ai-pill" style="margin:4px 0 0">준비 중</span></div></div>
+    <label class="ai-drop" id="vfDrop"><input type="file" id="vfFile" accept="image/*" hidden><img id="vfPreview" alt="올린 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>사진 올리기</b>캡처나 촬영한 옷 사진 한 장</label>
+    <p class="vf-state" id="vfState" role="status" aria-live="polite" hidden></p>
+    <p class="vf-note">사진은 서버로 보내지 않고 이 기기 안에서만 분석합니다.</p></div>
 </div></section>
 <nav class="tabbar" aria-label="메뉴">
   <button type="button" data-tab="home" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V20H4z"/></svg>홈</button>
@@ -1353,6 +1362,7 @@ html.intro-on, html.intro-on body { overflow: hidden; }
 <script defer src="./cart.js"></script>
 <script defer src="./news.js"></script>
 <script defer src="./dash.js"></script>
+<script defer src="./vfind.js"></script>
 <script>
   if ('serviceWorker' in navigator) {
     addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
