@@ -596,6 +596,26 @@ await p.evaluate(() => hideAiView());
   const q = v.calls.slice(n).find((c) => c.path.endsWith('/product_group') && /id=in\.\(1001,1000\)/.test(c.query));
   note('사진으로 찾기: 검색 함수를 부르고, 결과 상품(닮은 순)만 목록에 "사진으로 찾은 상품"으로 보여 준다', !!rpc && !r.ai && /사진으로 찾은 상품/.test(r.tag) && !!q, JSON.stringify([!!rpc, r, !!q]));
   note('사진으로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
+  // 글로 찾기: 한국어 옷 낱말을 영어로 바꿔 같은 검색 함수를 부른다. 못 알아들으면 예시를 안내하고 검색하지 않는다.
+  const en = await v.page.evaluate(() => [window.vfindToEnglish('검정 숏패딩'), window.vfindToEnglish('와이드 청바지'), window.vfindToEnglish('ㅋㅋ')]);
+  note('글로 찾기: 한국어 옷 낱말을 영어로 바꾼다(긴 낱말 먼저)', en[0] === 'a photo of black short down puffer jacket' && en[1] === 'a photo of wide leg denim jeans' && en[2] === '', JSON.stringify(en));
+  await v.page.evaluate(() => { window.__vfindTextStub = async () => Array(512).fill(0).map((_, i) => (i === 1 ? 1 : 0)); document.querySelector('[data-hero=ai]').click(); });
+  await v.page.waitForTimeout(500);
+  const box = await v.page.evaluate(() => { const i = document.getElementById('vfText'); return { font: parseFloat(getComputedStyle(i).fontSize), h: i.getBoundingClientRect().height }; });
+  note('글 입력칸: 글자 16px 이상(확대 방지)·높이 44px 이상', box.font >= 16 && box.h >= 44, JSON.stringify(box));
+  let m = v.calls.length;
+  await v.page.fill('#vfText', 'ㅋㅋ'); await v.page.press('#vfText', 'Enter');
+  await v.page.waitForTimeout(600);
+  const bad = await v.page.evaluate(() => ({ ai: !document.getElementById('aiView').hidden, state: document.getElementById('vfState').textContent }));
+  const badRpc = v.calls.slice(m).some((c) => c.path.endsWith('/rpc/match_products'));
+  note('글로 찾기: 못 알아들은 글은 예시를 안내하고 검색하지 않는다', bad.ai && /알아듣지 못했습니다/.test(bad.state) && !badRpc, JSON.stringify([bad, badRpc]));
+  m = v.calls.length;
+  await v.page.fill('#vfText', '베이지 니트'); await v.page.press('#vfText', 'Enter');
+  await v.page.waitForTimeout(2000);
+  const tr = await v.page.evaluate(() => ({ ai: !document.getElementById('aiView').hidden, tag: [...document.querySelectorAll('#meta .mtag')].map((x) => x.textContent).join('/') }));
+  const trRpc = v.calls.slice(m).find((c) => c.path.endsWith('/rpc/match_products') && c.method === 'POST');
+  note('글로 찾기: 검색 함수를 부르고 결과를 "글로 찾은 상품"으로 보여 준다', !!trRpc && !tr.ai && /"베이지 니트" 글로 찾은 상품/.test(tr.tag), JSON.stringify([!!trRpc, tr]));
+  note('글로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
   await v.ctx.close();
 }
 // #22 페이지 번호: 1~5 번호를 눌러 바로 이동, 지금 페이지가 가운데
