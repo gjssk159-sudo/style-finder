@@ -597,8 +597,10 @@ await p.evaluate(() => hideAiView());
   note('사진으로 찾기: 검색 함수를 부르고, 결과 상품(닮은 순)만 목록에 "사진으로 찾은 상품"으로 보여 준다', !!rpc && !r.ai && /사진으로 찾은 상품/.test(r.tag) && !!q, JSON.stringify([!!rpc, r, !!q]));
   note('사진으로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
   // 글로 찾기: 한국어 옷 낱말을 영어로 바꿔 같은 검색 함수를 부른다. 못 알아들으면 예시를 안내하고 검색하지 않는다.
-  const en = await v.page.evaluate(() => [window.vfindToEnglish('검정 숏패딩'), window.vfindToEnglish('와이드 청바지'), window.vfindToEnglish('ㅋㅋ')]);
-  note('글로 찾기: 한국어 옷 낱말을 영어로 바꾼다(긴 낱말 먼저)', en[0] === 'a photo of black short down puffer jacket' && en[1] === 'a photo of wide leg denim jeans' && en[2] === '', JSON.stringify(en));
+  const en = await v.page.evaluate(() => ['반집업 형태의 검정색 후드', '후드 달린 카키 롱코트', '로고 없는 회색 맨투맨', '베이지 니트', 'ㅋㅋ'].map(window.vfindToEnglish));
+  note('글로 찾기: 자세한 설명을 색·모양·옷·디테일 순 영어로(후드 달린 코트=디테일, "없는"은 뺌, 소재만 말하면 옷으로)', JSON.stringify(en) === JSON.stringify(['a photo of a black half-zip hoodie', 'a photo of a khaki long coat with hood', 'a photo of a gray sweatshirt', 'a photo of a beige knit sweater', '']), JSON.stringify(en));
+  const ph = await v.page.evaluate(() => document.getElementById('vfText').placeholder);
+  note('글 입력칸 예시: 반집업 형태의 검정색 후드', /반집업 형태의 검정색 후드/.test(ph), ph);
   await v.page.evaluate(() => { window.__vfindTextStub = async () => Array(512).fill(0).map((_, i) => (i === 1 ? 1 : 0)); document.querySelector('[data-hero=ai]').click(); });
   await v.page.waitForTimeout(500);
   const box = await v.page.evaluate(() => { const i = document.getElementById('vfText'); return { font: parseFloat(getComputedStyle(i).fontSize), h: i.getBoundingClientRect().height }; });
