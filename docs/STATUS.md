@@ -1,31 +1,39 @@
-# 현황 — 최종 확인: 2026-12-01(월)
+# 현황 — 최종 확인: 2026-12-04(금)
 > 덮어쓰기 문서. 지금 상태만 6KB 이하로 쓴다(`wc -c docs/STATUS.md`). 지난 일은 `docs/buildlog/`에. `/wrap`이 갱신한다.
 
 ## 0. 한 줄
-초대 기반으로 운영 중인 모바일 우선 PWA(https://myselectshop.vercel.app). 홈 대시보드·추천·최신순 기준을 다듬었고, 가상 피팅(여러 벌 한 번에) 품질 시험까지 함.
+초대 기반으로 운영 중인 모바일 우선 PWA(https://myselectshop.vercel.app). AI 탭에 "사진·글 묘사로 내 폴더에서 비슷한 옷 찾기"(#25, 무료·기기 안 분석)를 올렸고, 추천 브랜드는 10곳으로 늘림.
 
 ## 1. 다음 첫 작업
-#23 가상 피팅 — 무료 시험(Gemini 웹)에서 모자·상의·하의·신발 4벌 한 번에 입히기 성공. 실제 기능은 유료 API 선불 충전(최소 8,000원)이 있어야 해서 사용자 결정 대기. 그 전에 할 수 있는 것: 화면(전신사진 올리기·위시리스트에서 4칸 고르기)과 서버 함수 뼈대를 만들고 API는 꺼 둔 채로 두기.
-안전망: `npm run check`·`npm run ui-smoke`(14)·`node scripts/ui-touch.mjs`(138, 약 10분·백그라운드)·`test:taxonomy`·`test:search`·`test:first-seen`·`test:shop-signals`.
+#24 자체 제작 화면 쇼핑몰 자동 판별(등록 함수가 목록 화면의 "Load More" 버튼을 보면 `platform=load_more`로). 시작 전 `supabase/functions/register-brand/` 와 `src/adapters/load-more.js` 를 읽는다.
+안전망: `npm run check`·`npm run ui-smoke`(14)·`node scripts/ui-touch.mjs`(148, 약 10분·백그라운드)·`test:taxonomy`·`test:search`·`test:first-seen`·`test:shop-signals`.
 
 ## 2. ▶ 사용자 할 일
-- (선택) 가상 피팅을 실제 기능으로 하려면 Google AI Studio(https://ai.studio/projects)에서 선불 충전. 지출 한도 "tryon-test-500won"(Gemini API, 월 500원)이 걸려 있어 그 이상은 멈춤. 시험 스크립트도 최대 8장(`scripts/tryon-test.mjs`).
+- 없음 (선택: 안 쓰는 Google AI Studio 지출 한도 "tryon-test-500won"과 `.env`의 `GEMINI_API_KEY`는 지워도 됨 — 가상 피팅 취소로 쓰지 않음)
 
 ## 3. 안 되는 것 — 정직하게
-- 자체 제작 화면 쇼핑몰은 등록해도 자동 판별이 안 된다. 지금은 사람이 보고 `platform=load_more`(더 보기 화면 어댑터)로 바꿔야 수집됨(#24). 예: thisisneverthat(12-01 새벽 수집 579개 정상).
-- "더 보기" 어댑터와 첫 수집부터 있던 흔적 없는 상품은 등록 일시를 모른다 → 최신순 맨 아래(D-16 ④).
-- 협업 필터링 추천은 사용자 3명뿐이라 비중 6%(D-15). 사용자가 늘수록 커짐.
-- 휴대폰 실기기(특히 아이폰 사파리)로는 인트로 위치·카드 모서리를 에이전트가 직접 확인 못 함.
+- 상품 사진 임베딩(사진 찾기용 숫자)이 31,921개 중 23,220개만 계산됨. 매일 새벽 수집 뒤 최대 8천 개씩 자동으로 채워져 12-05 새벽이면 거의 끝. 그 전엔 분석 안 된 상품이 찾기 결과에 안 나옴.
+- 글로 찾기는 AI가 영어만 알아들어 한국어 옷 낱말 사전(`web/vfind.js` `DICT`)으로 바꿔 넣는다. 사전에 없는 말(예: "꾸안꾸", 브랜드명)은 무시됨. 사용자 제보가 오면 낱말을 더한다.
+- 찾기 결과 위쪽에 품절 상품이 섞인다("품절 제외"로 뺄 수 있음).
+- 자체 제작 화면 쇼핑몰은 등록해도 자동 판별이 안 된다 → 사람이 `platform=load_more`로 바꿔야 수집(#24).
+- 첫 수집부터 있던 흔적 없는 상품은 등록 일시를 모른다 → 최신순 맨 아래(D-16 ④).
+- 협업 필터링 추천은 사용자 3명뿐이라 비중 6%(D-15).
+- 이 PC는 `vcruntime140_1.dll`이 없어 로컬 Node에서 임베딩 모델이 안 돈다 → 모델 시험은 브라우저(Playwright)로.
+- 휴대폰 실기기(특히 아이폰 사파리)는 에이전트가 직접 확인 못 함.
 
 ## 4. 어디에 뭐가 있나
 | 무엇 | 어디(경로·URL) | 상태 |
 |---|---|---|
 | 규약 | `AGENTS.md` | 유효 |
 | 할 일 | `docs/TASKS.md` | 유효 |
-| 결정 | `docs/DECISIONS.md`(D-13 화보 사진·D-14/15 추천·D-16 최신순) | 유효 |
-| 작업 일지 | `docs/buildlog/2026-12.md`, `2026-11.md` | 유효 |
-| 대시보드 화보 사진 목록 | `web/index.html` 머리 `window.HERO_PICS`(Unsplash 무료) | 유효 |
-| 브랜드 스타일 태그 | `web/brand-styles.json`(새 브랜드 등록 시 한 줄 추가) | 유효 |
-| 최신순 바로잡기 | `src/fix-unknown-listed.js`, 백업 `data/backup/first-seen-20261127-1153.json` | 1회 적용 끝 |
-| 매일 수집 | `.github/workflows/collect.yml`(KST 05:00) | 11-28~12-01 연속 성공 |
+| 결정 | `docs/DECISIONS.md`(D-13 화보·D-14/15 추천·D-16 최신순) | 유효 |
+| 작업 일지 | `docs/buildlog/2026-12.md` | 유효 |
+| 사진·글 찾기 화면 | `web/vfind.js`(모델 로드·한→영 사전·후보 재정렬·AI 화면 사진 격자) | 배포됨 |
+| 상품 임베딩 계산 | `src/embed.js`, `src/lib/embed-model.js`(MobileCLIP S0 fp16) | 매일 수집 단계 |
+| 임베딩 DB·검색 함수 | `supabase/embedding.sql`(halfvec(512), `match_products`) | 운영 적용됨 |
+| 수동 임베딩 | `.github/workflows/embed.yml`(Actions에서 실행) | 유효 |
+| 계획 | `docs/tasks/T-25.md` | #25 완료 |
+| 대시보드 화보 사진 | `web/index.html` 머리 `window.HERO_PICS` | 유효 |
+| 브랜드 스타일 태그 | `web/brand-styles.json` | 유효 |
+| 매일 수집 | `.github/workflows/collect.yml`(KST 05:00) | 12-04 성공 |
 | 저장소 | https://github.com/gjssk159-sudo/style-finder | 유효 |
