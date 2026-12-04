@@ -108,6 +108,7 @@
     }
     return out;
   }
+  const PICKS = 10;
   function recommend({ profile, map, ub }, mine, extra) {
     const ready = new Map(allBrands.filter((x) => x.status === 'ready').map((x) => [x.id, x]));
     const liked = [...new Set([...mine, ...extra])].filter((id) => ready.has(id));
@@ -138,8 +139,8 @@
       scored.push({ id, name: br.name, score: Math.max(0, Math.min(1, score)), own: mine.includes(id) });
     }
     scored.sort((x, y) => y.score - x.score || x.name.localeCompare(y.name));
-    // 아직 안 담은 브랜드 먼저. 거의 모든 브랜드를 담았으면 폴더 안에서 가장 가까운 브랜드로 채워 늘 3곳
-    return { picks: [...scored.filter((x) => !x.own), ...scored.filter((x) => x.own)].slice(0, 3) };
+    // 아직 안 담은 브랜드 먼저. 거의 모든 브랜드를 담았으면 폴더 안에서 가장 가까운 브랜드로 채워 늘 10곳(사용자 요청 2026-12-04, 전엔 3곳)
+    return { picks: [...scored.filter((x) => !x.own), ...scored.filter((x) => x.own)].slice(0, PICKS) };
   }
 
   async function fillForYou() {
@@ -156,7 +157,7 @@
       $('dfList').innerHTML = '';
       return;
     }
-    $('dfSub').textContent = r.picks.map((p) => p.name).join(' · ');
+    $('dfSub').textContent = r.picks.slice(0, 3).map((p) => p.name).join(' · ') + (r.picks.length > 3 ? ` 외 ${r.picks.length - 3}곳` : '');
     const pct = Math.round((r.picks[0].score || 0) * 100);
     $('dfMatch').textContent = pct + '%';
     $('dfChip').hidden = !pct;
