@@ -253,6 +253,29 @@
   document.addEventListener('submit', (e) => {
     if (e.target && e.target.id === 'vfTextForm') { e.preventDefault(); const q = $('vfText'); q.blur(); onText(q.value); }
   });
+  // AI 화면 머리 배경: 내 폴더 최근 상품 사진 16장(브랜드를 번갈아 골라 한 브랜드만 몰리지 않게). 폴더가 바뀌면 다시 채운다.
+  const escAttr = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let mosaicSig = '';
+  async function fillMosaic() {
+    const m = $('aiMosaic');
+    if (!m || typeof myFolderIds === 'undefined' || !myFolderIds.length) return;
+    const sig = myFolderIds.slice().sort().join(',');
+    if (sig === mosaicSig) return;
+    mosaicSig = sig;
+    const { data, error } = await sb.from('product_group').select('image,brand_id').in('brand_id', myFolderIds).gt('min_price', 0).eq('in_stock', true)
+      .not('image', 'is', null).neq('image', '').not('image', 'like', '%echosting.cafe24.com/thumb/%').order('first_seen_at', { ascending: false }).limit(80);
+    if (error) throw error;
+    const by = new Map();
+    for (const x of data || []) { if (!/^https?:/i.test(x.image || '')) continue; if (!by.has(x.brand_id)) by.set(x.brand_id, []); by.get(x.brand_id).push(x.image); }
+    const lists = [...by.values()], pick = [];
+    for (let i = 0; pick.length < 16 && lists.some((l) => l.length > i); i++) for (const l of lists) if (l[i] && pick.length < 16) pick.push(l[i]);
+    if (!pick.length) { mosaicSig = ''; return; }
+    const src = (u) => (typeof thumbUrl === 'function' ? thumbUrl(u) : u);
+    m.innerHTML = Array.from({ length: 16 }, (_, i) => `<img src="${escAttr(src(pick[i % pick.length]))}" alt="" decoding="async">`).join('');
+  }
+  const aiView = $('aiView');
+  if (aiView) new MutationObserver(() => { if (!aiView.hidden) fillMosaic().catch(() => { mosaicSig = ''; }); }).observe(aiView, { attributes: true, attributeFilter: ['hidden'] });
+
   window.vfindEmbed = embed; // 시험용
   window.vfindToEnglish = toEnglish; // 시험용
   window.vfindParse = parse; // 시험용

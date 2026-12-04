@@ -653,10 +653,16 @@
   .ai-top { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 18px; }
   .ai-top .logo { font-size: 19px; }
   .ai-back { background: none; color: var(--ink); padding: 4px 0; font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-decoration: underline; text-underline-offset: 3px; }
-  .ai-hero { background: linear-gradient(135deg, #0f1f19, #1c4a38); color: #fff; border-radius: 24px; padding: 24px 22px; margin-bottom: 12px; }
-  .ai-hero small { font-size: 12px; color: #8ee7c3; font-weight: 700; letter-spacing: .06em; }
-  .ai-hero h1 { margin: 8px 0 8px; font-size: 22px; line-height: 1.3; font-weight: 800; letter-spacing: -.03em; }
-  .ai-hero p { margin: 0; font-size: 13px; line-height: 1.6; color: #b7cfc5; }
+  /* AI 화면 머리: 내 폴더 상품 사진을 비스듬한 격자로 깔고 천천히 흐르게(시안 B, 2026-12-04 사용자 선택) */
+  .ai-hero { position: relative; isolation: isolate; overflow: hidden; clip-path: inset(0 round 24px); min-height: 300px; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; background: var(--ink); color: var(--paper); border-radius: 24px; padding: 22px; margin-bottom: 12px; word-break: keep-all; overflow-wrap: anywhere; }
+  .ai-mosaic { position: absolute; inset: -30px -60px auto; z-index: -2; display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; transform: rotate(-8deg); animation: aiDrift 30s linear infinite alternate; }
+  .ai-mosaic img { width: 100%; aspect-ratio: 3 / 4; object-fit: cover; border-radius: 12px; background: var(--faint); display: block; }
+  .ai-hero::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(to top, color-mix(in srgb, var(--ink) 92%, transparent) 0%, color-mix(in srgb, var(--ink) 40%, transparent) 60%, color-mix(in srgb, var(--ink) 20%, transparent)); }
+  @keyframes aiDrift { to { transform: rotate(-8deg) translateY(-60px); } }
+  @media (prefers-reduced-motion: reduce) { .ai-mosaic { animation: none; } }
+  .ai-hero small { display: inline-block; font-size: 11px; font-weight: 800; letter-spacing: .12em; color: var(--ink); background: var(--accent); padding: 4px 8px; border-radius: 6px; }
+  .ai-hero h1 { margin: 10px 0 6px; font-size: 22px; line-height: 1.3; font-weight: 800; letter-spacing: -.03em; }
+  .ai-hero p { margin: 0; font-size: 13px; line-height: 1.55; color: color-mix(in srgb, var(--paper) 80%, transparent); }
   .ai-card { background: #fff; border-radius: 22px; padding: 18px 16px; margin-bottom: 12px; }
   .ai-card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; text-transform: none; }
   .ai-drop { border: 1.8px dashed #cfd3d1; border-radius: 18px; height: 138px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--sub); font-size: 13px; background: #fafafa; }
@@ -1347,7 +1353,7 @@ html.intro-on, html.intro-on body { overflow: hidden; }
 <div class="cart-toast" id="cartToast" role="status" aria-live="polite" hidden></div>
 <section class="aiview" id="aiView" hidden aria-label="AI 서비스"><div class="ai-in">
   <div class="ai-top"><p class="logo" onclick="resetAll()" aria-label="My Select Shop"><span class="logo-mark"></span>MY SELECT SHOP</p><button type="button" class="ai-back" id="aiBack">돌아가기</button></div>
-  <div class="ai-hero"><small>AI</small><h1>사진이나 글 한 줄로<br>내 폴더에서 찾아 드립니다</h1><p>마음에 든 옷 사진을 올리거나 원하는 옷을 글로 적으면 내 폴더 브랜드에서 가장 비슷한 옷을 골라 드립니다.</p></div>
+  <div class="ai-hero"><div class="ai-mosaic" id="aiMosaic" aria-hidden="true"></div><small>AI FINDER</small><h1>내 폴더 상품 중에서<br>닮은 옷을 찾아 드립니다</h1><p>사진을 올리거나, 원하는 옷을 글로 적어 보십시오.</p></div>
   <div class="ai-card"><h2>비슷한 옷 찾기</h2>
     <label class="ai-drop" id="vfDrop"><input type="file" id="vfFile" accept="image/*" hidden><img id="vfPreview" alt="올린 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>사진 올리기</b>캡처나 촬영한 옷 사진 한 장</label>
     <div class="vf-or" aria-hidden="true">또는 글로 설명하기</div>
