@@ -16,7 +16,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const server = createServer(async (req, res) => {
   let p = req.url.split('?')[0];
   if (p === '/') p = '/index.html';
-  try { res.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream' }); res.end(await readFile(join(root, p))); }
+  try { const body = await readFile(join(root, p)); res.writeHead(200, { 'Content-Type': TYPES[extname(p)] || 'application/octet-stream' }); res.end(body); } // 파일을 먼저 읽어야 없는 파일(예: /_vercel/…)에 404를 줄 수 있다
   catch { res.writeHead(404); res.end(); }
 }).listen(0);
 const BASE = `http://127.0.0.1:${server.address().port}/`;
