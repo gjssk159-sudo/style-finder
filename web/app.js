@@ -53,6 +53,10 @@ let bootComplete = false;   // 부팅 흐름이 스크롤 복원 여부를 판�
 const PAGE_SIZE = 60;
 let currentPage = 1; // 1부터 시작
 let lastTotal = 0;
+// 전체 개수는 상품 목록과 따로 센다(같이 세면 서버가 4~8초 걸리거나 시간 초과 — 2026-12-08 실측).
+// 'exact' 정확한 수 / 'approx' 어림수(정확히 세다 시간 초과) / 'wait' 아직 세는 중
+let totalState = 'exact';
+const countCache = new Map(); // 같은 조건을 다시 볼 때 개수를 바로 보여 주기
 
 // "müdule"/"jabbérwocky"처럼 발음기호 들어간 브랜드명을 "mudule"/"jabberwocky"로 쳐도 찾게.
 const foldAccents = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -1044,7 +1048,8 @@ function qs() {
 // (updated_at은 수집 때마다 전 상품에 새로 찍혀서 마지막으로 적재된 브랜드가 늘 맨 위였음)
 // DB에 컬럼이 아직 없으면(마이그레이션 전) 오류 메시지를 보고 예전 컬럼으로 한 번만 되돌린다.
 let RECENT_COL = 'first_seen_at';
-function buildQuery(offset, count = PAGE_SIZE) {
+// countMode: 없으면 상품 목록, 'exact'면 정확한 개수만, 'planned'면 서버 어림 개수만(빠름)
+function buildQuery(offset, count = PAGE_SIZE, countMode = null) {
   const raw = document.getElementById('q').value;
   const { categories: queryCategories, colors: colorsFromQuery, keywords, terms } = window.StyleFinderTaxonomy.parseQuery(raw);
   // 칩으로 고른 카테고리가 있으면 그걸 우선(검색창에 카테고리 단어를 직접 치면 go()에서 칩 선택이 풀림)
@@ -1061,7 +1066,9 @@ function buildQuery(offset, count = PAGE_SIZE) {
   let query = sb
     .from('product_group')
     // offer!inner: 판매 링크(offer)가 하나도 없는 유령 상품은 아예 결과에서 제외 (클릭해도 갈 곳 없는 카드 방지)
-    .select('id,brand,title,title_norm,categories,colors,sizes,min_price,max_price,image,in_stock,offer_count,offer!inner(source_id,url,price,in_stock)', { count: 'exact' })
+    .select(
+      countMode === 'exact' ? 'id,offer!inner(source_id)' : countMode === 'planned' ? 'id' : 'id,brand,title,title_norm,categories,colors,sizes,min_price,max_price,image,in_stock,offer_count,offer!inner(source_id,url,price,in_stock)',
+      countMode ? { count: countMode, head: true } : undefined)
     .in('brand_id', myFolderIds)
     // 가격이 없거나 0원인 것, 사진이 없는 것은 제대로 된 상품이 아니다(룩북·시즌 소개 글, 매장 전용 '@' 상품, 빈 회색 칸) — 화면에 내지 않는다
     .gt('min_price', 0)
@@ -1070,11 +1077,12 @@ function buildQuery(offset, count = PAGE_SIZE) {
     .not('image', 'like', '%echosting.cafe24.com/thumb/%'); // 카페24 기본 "사진 없음" 그림
 
   // 가격 없는 상품이 낮은순/높은순에서 맨 위로 튀지 않게 null은 항상 뒤로.
-  if (sort === 'recent') query = query.order(RECENT_COL, { ascending: false }).order('id', { ascending: false }); // 홈페이지 등록 시각이 같으면 나중에 들어온 상품이 위(#20)
+  if (countMode) { /* 개수만 셀 때는 순서·범위가 필요 없다 */ }
+  else if (sort === 'recent') query = query.order(RECENT_COL, { ascending: false }).order('id', { ascending: false }); // 홈페이지 등록 시각이 같으면 나중에 들어온 상품이 위(#20)
   else if (sort === 'price_asc') query = query.order('min_price', { ascending: true, nullsFirst: false });
   else if (sort === 'price_desc') query = query.order('max_price', { ascending: false, nullsFirst: false });
   else query = query.order('brand').order('title');
-  query = query.order('id').range(offset, offset + count - 1); // 페이지네이션 안정성용 동률 구분 키
+  if (!countMode) query = query.order('id').range(offset, offset + count - 1); // 페이지네이션 안정성용 동률 구분 키
 
   // 칩으로 고른 카테고리는 그대로 걸러내고, 검색창에 친 카테고리 단어는 아래 terms에서 '카테고리 OR 상품명(한/영 표기)'로 처리한다
   if (chipCategories.length) query = query.overlaps('categories', chipCategories);
@@ -1264,7 +1272,7 @@ function cardsHtml(data) {
 function updatePager() {
   const wrap = document.getElementById('moreWrap');
   const totalPages = Math.max(1, Math.ceil(lastTotal / PAGE_SIZE));
-  if (totalPages <= 1) { wrap.style.display = 'none'; return; }
+  if (totalPages <= 1 || totalState === 'wait') { wrap.style.display = 'none'; return; } // 개수를 세는 동안은 숨겼다가 다 세면 보인다
   wrap.style.display = 'flex';
   wrap.style.alignItems = 'center';
   wrap.style.justifyContent = 'center';
@@ -1278,7 +1286,7 @@ function updatePager() {
   // 페이지 수(1/6페이지)와 상품 범위(61-120/319개) 둘 다 단위를 붙여서 명확하게 표시.
   const start = (currentPage - 1) * PAGE_SIZE + 1;
   const end = Math.min(currentPage * PAGE_SIZE, lastTotal);
-  document.getElementById('pageLabel').innerHTML = `${totalPages.toLocaleString('ko-KR')}페이지 중 <b>${currentPage}</b> &nbsp;·&nbsp; ${start.toLocaleString('ko-KR')}–${end.toLocaleString('ko-KR')} / ${lastTotal.toLocaleString('ko-KR')}개`;
+  document.getElementById('pageLabel').innerHTML = `${totalPages.toLocaleString('ko-KR')}페이지 중 <b>${currentPage}</b> &nbsp;·&nbsp; ${start.toLocaleString('ko-KR')}–${end.toLocaleString('ko-KR')} / ${countLabel()}개`;
 }
 
 // ---------------- 홈 화면 즉시 표시 ----------------
@@ -1357,6 +1365,21 @@ function armReveal(grid) {
 }
 for (const ev of ['wheel', 'touchmove', 'keydown']) addEventListener(ev, () => document.documentElement.classList.add('reveal-on'), { passive: true, once: true });
 
+function countLabel() { return (totalState === 'approx' ? '약 ' : '') + Number(lastTotal || 0).toLocaleString('ko-KR'); }
+// 지금 조건의 전체 개수를 뒤에서 센다. 정확히 세다 시간 초과면 서버 어림수로. 그 사이 다른 검색이 시작됐으면 버린다.
+async function countInBackground(key, seq, onDone) {
+  let r = await buildQuery(0, 0, 'exact').query;
+  let state = 'exact';
+  if (r.error || r.count == null) { r = await buildQuery(0, 0, 'planned').query; state = 'approx'; }
+  if (r.error || r.count == null) return;
+  const prev = countCache.get(key);
+  countCache.set(key, { n: r.count, state });
+  if (seq !== renderSeq) return;
+  if (prev && prev.n === r.count && prev.state === state && totalState !== 'wait') return; // 이미 같은 수를 보여 주는 중
+  lastTotal = r.count; totalState = state;
+  onDone();
+}
+
 async function renderCurrentPage() {
   const grid = document.getElementById('grid');
   const meta = document.getElementById('meta');
@@ -1390,7 +1413,12 @@ async function renderCurrentPage() {
     RECENT_COL = 'updated_at';
     res = await buildQuery(offset, PAGE_SIZE).query;
   }
-  const { data, error, count } = res;
+  // 서버가 한동안 쉬다 깨면 첫 조회가 시간 초과로 실패한다(2026-12-08 실측 3.4초 → 실패). 그대로 두면 "오류"에서 멈추므로
+  // 두 번까지 다시 묻는다 — 두 번째부터는 서버가 데워져 0.1~0.3초면 온다.
+  for (let i = 0; i < 2 && res.error && mySeq === renderSeq && /timeout|canceling statement|fetch|network|503|504/i.test(res.error.message || ''); i++) {
+    res = await buildQuery(offset, PAGE_SIZE).query;
+  }
+  const { data, error } = res;
   if (!error && curated && data) data.sort((a, b) => curated.ids.indexOf(a.id) - curated.ids.indexOf(b.id)); // 골라 준 순서대로
   if (mySeq !== renderSeq) return; // 그 사이 더 새로운 검색이 시작됐으면 이 결과는 버림(loading 표시는 최신 요청이 끝낼 때 해제)
   if (!error && data.length && grid.querySelector('.card') && sigOf(data) !== renderedSig) {
@@ -1398,13 +1426,26 @@ async function renderCurrentPage() {
     if (mySeq !== renderSeq) return;
   }
   grid.classList.remove('loading');
-  if (error) { meta.textContent = '오류: ' + error.message; grid.innerHTML = ''; return; }
+  if (error && !bootComplete && renderedSig && grid.querySelector('.card')) return; // 저장해 둔 첫 화면을 이미 그렸으면 그대로 둔다
+  if (error) { meta.textContent = ''; grid.innerHTML = '<div class="empty">상품을 불러오지 못했습니다(서버 응답 지연).<br><button type="button" class="linklike" onclick="renderCurrentPage()">다시 불러오기</button></div>'; document.getElementById('moreWrap').style.display = 'none'; renderedSig = ''; return; }
 
-  lastTotal = count || 0;
-  meta.innerHTML = metaHtml(categories, colors, keywords);
-  const subCount = document.getElementById('subCount');
-  if (subCount) subCount.textContent = lastTotal.toLocaleString('ko-KR') + '개'; // 세부 카테고리 줄이 개수 줄을 덮으므로 거기에도 표시
-  setTabCount();
+  // 개수: 첫 페이지가 다 안 찼으면 그게 전부, 아니면 전에 센 값 → 없으면 "세는 중"으로 두고 뒤에서 센다
+  const countKey = (() => { const k = new URLSearchParams(p); k.delete('p'); return k.toString() + '|' + myFolderIds.join(','); })();
+  const known = countCache.get(countKey);
+  if (offset === 0 && data.length < PAGE_SIZE) { lastTotal = data.length; totalState = 'exact'; countCache.set(countKey, { n: lastTotal, state: 'exact' }); }
+  else if (known) { lastTotal = known.n; totalState = known.state; }
+  else { lastTotal = offset + data.length; totalState = 'wait'; }
+  const showCount = () => {
+    meta.innerHTML = metaHtml(categories, colors, keywords);
+    const subCount = document.getElementById('subCount');
+    if (subCount) subCount.textContent = totalState === 'wait' ? '' : countLabel() + '개'; // 세부 카테고리 줄이 개수 줄을 덮으므로 거기에도 표시
+    setTabCount();
+  };
+  showCount();
+  if (!(offset === 0 && data.length < PAGE_SIZE)) countInBackground(countKey, mySeq, () => {
+    showCount();
+    if (data.length) { updatePager(); saveHomeCache(p.toString(), data, lastTotal, meta.innerHTML); }
+  });
 
   if (!data.length) { grid.innerHTML = '<div class="empty">조건에 맞는 상품이 없습니다.<br>필터를 줄이거나 다른 검색어로 찾아 보십시오.</div>'; document.getElementById('moreWrap').style.display = 'none'; renderedSig = ''; return; }
   const sig = sigOf(data);
@@ -1416,7 +1457,7 @@ async function renderCurrentPage() {
     renderedSig = sig;
   }
   updatePager();
-  saveHomeCache(p.toString(), data, lastTotal, meta.innerHTML);
+  if (totalState !== 'wait') saveHomeCache(p.toString(), data, lastTotal, meta.innerHTML); // 세는 중이면 다 센 뒤에 저장
   saveScrollState(); // 렌더 직후에도 저장 — 스크롤 이벤트가 한 번도 안 걸린 채로 바로 상품을 눌러도 최신 상태가 남게
 }
 
@@ -1587,7 +1628,7 @@ function renderChips() {
     `<span class="subrow"><span class="chip sub tag">${g.label}</span>` +
     `<span class="chip sub ${catSel.includes(g.id) ? 'on' : ''}" onclick="selectWholeGroup('${g.id}')">전체</span>` +
     g.subs.map((sb) => `<span class="chip sub ${catSel.includes(sb.id) ? 'on' : ''}" onclick="toggleSub('${sb.id}')">${sb.label}</span>`).join('') +
-    '</span>').join('') + `<span class="sub-count" id="subCount">${lastTotal ? lastTotal.toLocaleString('ko-KR') + '개' : ''}</span>`;
+    '</span>').join('') + `<span class="sub-count" id="subCount">${lastTotal && totalState !== 'wait' ? countLabel() + '개' : ''}</span>`;
 }
 
 // 개수 줄(#13): "1,204개" 다음에 지금 걸린 조건을 작은 표로 보여 주고, ×를 누르면 그 조건만 뺀다.
@@ -1596,7 +1637,7 @@ function metaHtml(categories, colors, keywords) {
   const tag = (label, x) => x
     ? `<button type="button" class="mtag" data-x="${escHtml(x)}" aria-label="${escHtml(label)} 조건 빼기">${escHtml(label)}<span aria-hidden="true">×</span></button>`
     : `<span class="mtag plain">${escHtml(label)}</span>`;
-  const out = [`<b class="meta-n">${lastTotal.toLocaleString('ko-KR')}개</b>`];
+  const out = [totalState === 'wait' ? '<b class="meta-n meta-wait">개수 세는 중…</b>' : `<b class="meta-n">${countLabel()}개</b>`];
   if (curated) out.push(tag(curated.label, 'curated'));
   if (catSel.length) catSel.forEach((id) => { if (!T.GROUPS.some((x) => x.id === id)) out.push(tag(T.labelOf(id), 'cat:' + id)); }); // 대분류는 위 탭에 보이므로 세부 분류만
   else categories.forEach((c) => out.push(tag(T.labelOf(c)))); // 검색어로 정해진 분류는 검색창에서 지운다
@@ -1631,7 +1672,8 @@ function setTabCount() {
   const on = document.querySelector('#chips .chip.on');
   if (!on) return;
   tabCountKey = on.textContent;
-  on.insertAdjacentHTML('beforeend', `<span class="chip-n">${Number(lastTotal || 0).toLocaleString('ko-KR')}</span>`);
+  if (totalState === 'wait') return;
+  on.insertAdjacentHTML('beforeend', `<span class="chip-n">${countLabel()}</span>`);
 }
 
 function afterCategoryChange() {
@@ -1808,6 +1850,7 @@ for (const id of ['priceMin', 'priceMax']) document.getElementById(id).addEventL
       armReveal(document.getElementById('grid'));
       renderedSig = sigOf(hc.data);
       lastTotal = hc.count || 0;
+      totalState = 'exact';
       setTabCount();
       const metaEl = document.getElementById('meta'); // 새 형식은 metaHtml()이 만든 것(이름은 escHtml 처리됨), 옛 형식은 글자로만
       if (String(hc.meta || '').startsWith('<b class="meta-n">')) metaEl.innerHTML = hc.meta; else metaEl.textContent = hc.meta || '';

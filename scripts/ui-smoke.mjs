@@ -45,7 +45,7 @@ async function open(browser, { login, width = 390, height = 844 }) {
   await ctx.route(/supabase\.co/, (route) => {
     const r = route.request();
     const u = new URL(r.url());
-    calls.push({ method: r.method(), path: u.pathname, query: decodeURIComponent(u.search) });
+    calls.push({ method: r.method(), path: u.pathname, query: decodeURIComponent(u.search), prefer: r.headers()['prefer'] || '' });
     if (u.pathname.startsWith('/auth/')) return route.fulfill({ json: user });
     if (u.pathname.startsWith('/functions/')) return route.fulfill({ json: { id: 999, status: 'active' } });
     if (u.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ json: null });
@@ -94,6 +94,11 @@ const browser = await chromium.launch();
   const p = s.page;
   await check('홈: 내 폴더 브랜드 상품을 불러온다', async () => s.calls.some((c) => c.path.endsWith('/product_group') && /brand_id=in\./.test(c.query)));
   await check('홈: 상품 카드가 그려진다', async () => (await p.locator('#grid .card').count()) > 0);
+  // 2026-12-08: 목록과 개수를 한 요청으로 세면 서버가 4~8초 걸리거나 시간 초과 → 목록은 개수 없이, 개수는 따로(HEAD)
+  await check('속도: 상품 목록과 전체 개수를 따로 묻는다', async () =>
+    s.calls.some((c) => c.method === 'GET' && c.path.endsWith('/product_group') && /select=id,brand,title/.test(c.query)) &&
+    !s.calls.some((c) => c.path.endsWith('/product_group') && /select=id,brand,title/.test(c.query) && /count=/.test(c.prefer)) &&
+    s.calls.some((c) => c.method === 'HEAD' && c.path.endsWith('/product_group') && /count=exact/.test(c.prefer)));
   await shot(p, '2-home');
   await check('검색: 검색어를 넣으면 그 말로 상품을 찾는다', async () => {
     const n = s.calls.length; await p.fill('#q', '코트'); await p.press('#q', 'Enter'); await p.waitForTimeout(1500);
