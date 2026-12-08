@@ -27,7 +27,7 @@
       if (localStorage.getItem('sf_no_track')) return null;
       var k = 'sb-fipjvgglzlvksepdjxjv-auth-token', raw = localStorage.getItem(k) || sessionStorage.getItem(k);
       var u = raw && JSON.parse(raw).user;
-      if (u && ['a102da6a-612b-40b1-9908-acd5225ea19b'].indexOf(u.id) >= 0) { localStorage.setItem('sf_no_track', '1'); return null; }
+      if (u && ['a102da6a-612b-40b1-9908-acd5225ea19b', '635d59b5-b200-4d4a-9372-753bed57fa80'].indexOf(u.id) >= 0) { localStorage.setItem('sf_no_track', '1'); return null; }
     } catch (e) {}
     return ev;
   });
