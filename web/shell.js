@@ -75,7 +75,7 @@
     const mode = box.dataset.mode;
     if (mode === 'color') colorSel = [];
     else if (mode === 'size') { pendingSize = ''; $('size').value = ''; }
-    else { $('brand').value = ''; $('brandInput').value = ''; $('priceMin').value = ''; $('priceMax').value = ''; }
+    else { $('brand').value = ''; $('brandInput').value = ''; $('priceMin').value = ''; $('priceMax').value = ''; colorSel = []; pendingSize = ''; $('size').value = ''; } // 필터 화면의 초기화는 색상·사이즈까지 전부
     currentPage = 1;
     closeColorPanel();
     renderColorPanel();
@@ -297,6 +297,7 @@
     window.scrollTo({ top: 0 });
     return r;
   };
+  document.addEventListener('filters-reset', () => { syncSizeChips(); countFilters(); buildFolderCard(); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (box.classList.contains('open')) closeFilter();

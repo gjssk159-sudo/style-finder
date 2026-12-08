@@ -99,6 +99,13 @@ const browser = await chromium.launch();
     s.calls.some((c) => c.method === 'GET' && c.path.endsWith('/product_group') && /select=id,brand,title/.test(c.query)) &&
     !s.calls.some((c) => c.path.endsWith('/product_group') && /select=id,brand,title/.test(c.query) && /count=/.test(c.prefer)) &&
     s.calls.some((c) => c.method === 'HEAD' && c.path.endsWith('/product_group') && /count=exact/.test(c.prefer)));
+  await check('필터: 조건이 2개 이상이면 "필터 초기화"가 나오고 누르면 모두 빠진다', async () => {
+    await p.evaluate(() => { colorSel = ['black']; document.getElementById('priceMin').value = '10000'; go(); });
+    const btn = p.locator('#meta .mtag-reset');
+    await btn.waitFor({ timeout: 3000 });
+    await btn.click(); await p.waitForTimeout(800);
+    return p.evaluate(() => colorSel.length === 0 && !document.getElementById('priceMin').value && !document.querySelector('#meta .mtag-reset'));
+  });
   await shot(p, '2-home');
   await check('검색: 검색어를 넣으면 그 말로 상품을 찾는다', async () => {
     const n = s.calls.length; await p.fill('#q', '코트'); await p.press('#q', 'Enter'); await p.waitForTimeout(1500);

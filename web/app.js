@@ -1649,6 +1649,8 @@ function metaHtml(categories, colors, keywords) {
   const pMin = document.getElementById('priceMin').value, pMax = document.getElementById('priceMax').value;
   if (pMin || pMax) out.push(tag(`${pMin ? Number(pMin).toLocaleString('ko-KR') : ''}~${pMax ? Number(pMax).toLocaleString('ko-KR') : ''}원`, 'price'));
   if (keywords.length) out.push(tag('검색어: ' + keywords.join(' ')));
+  // 걸린 조건이 2개 이상이면 한 번에 다 빼는 버튼(하나씩 × 누르기 번거로움 — 2026-12-08 사용자 요청)
+  if (out.filter((h) => h.includes('data-x=')).length >= 2) out.push('<button type="button" class="mtag mtag-reset" data-x="all">필터 초기화</button>');
   return out.join('');
 }
 
@@ -1663,7 +1665,25 @@ document.getElementById('meta').addEventListener('click', (e) => {
   else if (kind === 'size') { pendingSize = ''; document.getElementById('size').value = ''; document.getElementById('size').dispatchEvent(new Event('change', { bubbles: true })); }
   else if (kind === 'curated') { curated = null; go(); }
   else if (kind === 'price') { document.getElementById('priceMin').value = ''; document.getElementById('priceMax').value = ''; go(); }
+  else if (kind === 'all') clearAllFilters();
 });
+
+// 필터 초기화: 카테고리·색상·사이즈·브랜드·가격·골라 준 목록을 한 번에 뺀다(검색어·정렬·품절 제외는 그대로). 서버 조회는 한 번만.
+function clearAllFilters() {
+  curated = null;
+  catSel = [];
+  colorSel = [];
+  pendingSize = '';
+  document.getElementById('size').value = '';
+  document.getElementById('brand').value = '';
+  document.getElementById('brandInput').value = '';
+  document.getElementById('priceMin').value = '';
+  document.getElementById('priceMax').value = '';
+  closeColorPanel();
+  renderColorPanel();
+  document.dispatchEvent(new Event('filters-reset')); // 화면 껍데기(shell.js)의 필터 개수·사이즈 칩·폴더 카드도 맞춘다
+  go();
+}
 
 // 결과 개수를 지금 고른 카테고리 탭 옆에 작게 붙인다(#13 — 개수만 따로 한 줄을 차지하지 않게)
 let tabCountKey = ''; // 개수를 붙인 탭(같은 탭을 다시 그릴 때만 개수를 유지 — 다른 탭에 옛 개수가 잠깐 보이지 않게)
