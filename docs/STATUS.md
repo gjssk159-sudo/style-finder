@@ -5,12 +5,14 @@
 초대 기반으로 운영 중인 모바일 우선 PWA(https://myselectshop.vercel.app). AI 탭에 "사진·글 묘사로 내 폴더에서 비슷한 옷 찾기"(#25, 무료·기기 안 분석)를 올렸고, 추천 브랜드는 10곳으로 늘림.
 
 ## 1. 다음 첫 작업
-12-08 저장(아직 push 전): 첫 화면 속도(34aea6b)·필터 초기화(2149c30)·글로 찾기 거르기(151561e). 사용자 확인 후 push.
-그다음 #24 자체 제작 화면 쇼핑몰 자동 판별(등록 함수가 목록 화면의 "Load More" 버튼을 보면 `platform=load_more`로). 시작 전 `supabase/functions/register-brand/` 와 `src/adapters/load-more.js` 를 읽는다.
+12-08 배포 완료: 첫 화면 속도(34aea6b)·필터 초기화(2149c30)·글로 찾기 거르기(151561e).
+#26 [T-26](tasks/T-26.md) 0단계 진단 결과 받기. 그다음 #24 자체 제작 화면 쇼핑몰 자동 판별(등록 함수가 목록 화면의 "Load More" 버튼을 보면 `platform=load_more`로). 시작 전 `supabase/functions/register-brand/` 와 `src/adapters/load-more.js` 를 읽는다.
 안전망: `npm run check`·`npm run ui-smoke`(14)·`node scripts/ui-touch.mjs`(148, 약 10분·백그라운드)·`test:taxonomy`·`test:search`·`test:first-seen`·`test:shop-signals`.
 
 ## 2. ▶ 사용자 할 일
-- 결정 대기: ① push(배포) ② 방문 통계 켜기(Vercel Web Analytics, 무료) ③ 임베딩을 별도 표로 옮기는 DB 변경(식은 서버 첫 로딩 7초 → 더 줄이기) ④ 회원 sf***@gmail.com(9-23 가입, 브랜드 77개)·sf***@example.com 이 본인/시험 계정인지
+- #26 0단계: Supabase 대시보드 → SQL Editor 에 진단 SQL(읽기만, 대화에 안내) 붙여넣고 결과 알려 주기
+- 결정 대기: 방문 통계 켜기(Vercel Web Analytics, 무료)
+- 참고: 회원 sf***@gmail.com(9-23 가입, 브랜드 77개)은 사용자도 누구인지 모름 → 다른 사람 가입자일 수 있음
 - 없음 (선택: 안 쓰는 Google AI Studio 지출 한도 "tryon-test-500won"과 `.env`의 `GEMINI_API_KEY`는 지워도 됨 — 가상 피팅 취소로 쓰지 않음)
 
 ## 3. 안 되는 것 — 정직하게
