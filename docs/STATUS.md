@@ -6,18 +6,18 @@
 
 ## 1. 다음 첫 작업
 12-08 배포 완료: 첫 화면 속도(34aea6b)·필터 초기화(2149c30)·글로 찾기 거르기(151561e).
-#26 [T-26](tasks/T-26.md) 0단계 진단 결과 받기. 그다음 #24 자체 제작 화면 쇼핑몰 자동 판별(등록 함수가 목록 화면의 "Load More" 버튼을 보면 `platform=load_more`로). 시작 전 `supabase/functions/register-brand/` 와 `src/adapters/load-more.js` 를 읽는다.
+#26 [T-26](tasks/T-26.md) 1단계 SQL 실행 결과 받기 → 시험 → push. 그다음 #24 자체 제작 화면 쇼핑몰 자동 판별(등록 함수가 목록 화면의 "Load More" 버튼을 보면 `platform=load_more`로). 시작 전 `supabase/functions/register-brand/` 와 `src/adapters/load-more.js` 를 읽는다.
 안전망: `npm run check`·`npm run ui-smoke`(14)·`node scripts/ui-touch.mjs`(148, 약 10분·백그라운드)·`test:taxonomy`·`test:search`·`test:first-seen`·`test:shop-signals`.
 
 ## 2. ▶ 사용자 할 일
-- #26 0단계: Supabase 대시보드 → SQL Editor 에 진단 SQL(읽기만, 대화에 안내) 붙여넣고 결과 알려 주기
-- 결정 대기: 방문 통계 켜기(Vercel Web Analytics, 무료)
+- #26 1단계: Supabase SQL Editor 에 `supabase/embedding-split.sql` 내용 붙여넣고 Run → 마지막 결과(두 숫자) 알려 주기. **실행 전엔 embed.js·vfind.js 변경(로컬 커밋)을 push 하지 않는다**
+- 방문 통계: 12-09 켜고 배포 완료(f7e9c5d). 운영자 계정 2개(gmail·naver) 제외
 - 참고: 회원 sf***@gmail.com(9-23 가입, 브랜드 77개)은 사용자도 누구인지 모름 → 다른 사람 가입자일 수 있음
 - 없음 (선택: 안 쓰는 Google AI Studio 지출 한도 "tryon-test-500won"과 `.env`의 `GEMINI_API_KEY`는 지워도 됨 — 가상 피팅 취소로 쓰지 않음)
 
 ## 3. 안 되는 것 — 정직하게
 - 서버가 한동안 쉬다 깨면 첫 상품 조회가 3~8초 걸린다(임베딩 칸 때문에 상품 표가 무거움 추정). 다시 묻기로 멈춤은 없앴지만 식은 상태 첫 화면은 약 7초.
-- 방문(트래픽) 기록 장치가 없다 → 지난 방문자 수는 알 수 없음.
+- 방문 통계는 12-09부터 쌓임(그 전 방문 수는 알 수 없음). 무료라 최근 1개월만 보임.
 - 상품 사진 임베딩(사진 찾기용 숫자)이 31,921개 중 23,220개만 계산됨. 매일 새벽 수집 뒤 최대 8천 개씩 자동으로 채워져 12-05 새벽이면 거의 끝. 그 전엔 분석 안 된 상품이 찾기 결과에 안 나옴.
 - 글로 찾기는 AI가 영어만 알아들어 한국어 옷 낱말 사전(`web/vfind.js` `DICT`)으로 바꿔 넣는다. 사전에 없는 말(예: "꾸안꾸", 브랜드명)은 무시됨. 사용자 제보가 오면 낱말을 더한다.
 - 찾기 결과 위쪽에 품절 상품이 섞인다("품절 제외"로 뺄 수 있음).
