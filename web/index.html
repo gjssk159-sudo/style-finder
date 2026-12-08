@@ -17,6 +17,22 @@
 <link rel="preconnect" href="https://i0.wp.com" crossorigin>
 <link rel="preconnect" href="https://i1.wp.com" crossorigin>
 <link rel="preconnect" href="https://i2.wp.com" crossorigin>
+<script>
+  // 방문 통계(Vercel Web Analytics — 무료, 쿠키 없음. 2026-12-08 사용자 요청). 운영자 기기는 빼고 센다:
+  // 운영자 계정으로 한 번이라도 로그인한 기기(또는 주소 뒤에 ?notrack=1 을 붙여 한 번 연 기기)는 표시가 남아 이후 방문도 세지 않는다.
+  window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+  try { if (/[?&]notrack=1/.test(location.search)) localStorage.setItem('sf_no_track', '1'); } catch (e) {} // 앱이 주소를 곧 정리하므로 열자마자 기록
+  window.va('beforeSend', function (ev) {
+    try {
+      if (localStorage.getItem('sf_no_track')) return null;
+      var k = 'sb-fipjvgglzlvksepdjxjv-auth-token', raw = localStorage.getItem(k) || sessionStorage.getItem(k);
+      var u = raw && JSON.parse(raw).user;
+      if (u && ['a102da6a-612b-40b1-9908-acd5225ea19b'].indexOf(u.id) >= 0) { localStorage.setItem('sf_no_track', '1'); return null; }
+    } catch (e) {}
+    return ev;
+  });
+</script>
+<script defer src="/_vercel/insights/script.js"></script>
 <script defer src="./vendor/supabase.js"></script>
 <style>
   * { box-sizing: border-box; }
