@@ -87,6 +87,8 @@
       '숏패딩': 'short puffer jacket', '롱패딩': 'long puffer coat', '패딩조끼': 'puffer vest', '패딩베스트': 'puffer vest', '패딩': 'puffer jacket', '코트': 'coat', '트렌치': 'trench coat', '피코트': 'pea coat', '더플': 'duffle coat', '발마칸': 'balmacaan coat',
       '자켓': 'jacket', '재킷': 'jacket', '점퍼': 'jacket', '블레이저': 'blazer', '바람막이': 'windbreaker', '아노락': 'anorak', '블루종': 'blouson', '항공점퍼': 'bomber jacket', '야상': 'field jacket', '무스탕': 'shearling jacket',
       '코치자켓': 'coach jacket', '워크자켓': 'work jacket', '트러커': 'trucker jacket', '트랙탑': 'track jacket', '져지': 'track jacket', '청자켓': 'denim jacket', '가디건': 'cardigan', '카디건': 'cardigan', '조끼': 'vest', '베스트': 'vest',
+      '롱슬리브티': 'long sleeve t-shirt', '롱슬리브': 'long sleeve t-shirt', '긴팔티': 'long sleeve t-shirt', '반팔티': 'short sleeve t-shirt', '숏슬리브': 'short sleeve t-shirt',
+      '슬리브리스': 'sleeveless top', '나시티': 'sleeveless top', '탱크탑': 'tank top', '폴라티': 'turtleneck top', '목폴라티': 'turtleneck top', '터틀넥티': 'turtleneck top', '스웻팬츠': 'sweatpants', '트레이닝팬츠': 'sweatpants', '트레이닝바지': 'sweatpants', '니트조끼': 'sweater vest', '니트베스트': 'sweater vest',
       '후드집업': 'zip-up hoodie', '후드티': 'hoodie', '후디': 'hoodie', '맨투맨': 'sweatshirt', '스웨트셔츠': 'sweatshirt', '티셔츠': 't-shirt', '티': 't-shirt', '셔츠': 'shirt', '남방': 'shirt', '블라우스': 'blouse',
       '스웨터': 'sweater', '폴로': 'polo shirt', '청바지': 'jeans', '바지': 'pants', '팬츠': 'pants', '슬랙스': 'trousers', '조거': 'jogger pants', '카고': 'cargo pants', '반바지': 'shorts', '쇼츠': 'shorts',
       '치마': 'skirt', '스커트': 'skirt', '원피스': 'dress', '드레스': 'dress', '레깅스': 'leggings', '청': 'denim',
@@ -101,7 +103,7 @@
     },
   };
   // 상품 이름에서도 찾을 다른 표기(영어 낱말은 자동으로 들어간다)
-  const ALSO = { 'half-zip': ['half zip', 'halfzip', '하프집', '반집업', '하프 집업', 'quarter zip', '1/4 zip'], hoodie: ['hood', '후드', '후디'], 'puffer jacket': ['down', 'puffer', '패딩', '다운'], 'short puffer jacket': ['down', 'puffer', '패딩', '숏'], jeans: ['denim', 'jean', '데님', '청바지'], 't-shirt': ['tee', '티셔츠'], sweatshirt: ['sweat', 'crewneck', '맨투맨'], trousers: ['slacks', '슬랙스'], 'zip-up': ['zip', '집업'], 'knit sweater': ['knit', 'sweater', '니트', '스웨터'], 'denim jeans': ['denim', 'jean', '데님'], 'fleece jacket': ['fleece', '플리스', '후리스'], 'fur jacket': ['fur', '퍼'], 'leather jacket': ['leather', '가죽', '레더'], 'down jacket': ['down', '다운', '패딩'] };
+  const ALSO = { 'long sleeve t-shirt': ['long sleeve', 'longsleeve', 'l/s', '롱슬리브', '긴팔'], 'short sleeve t-shirt': ['short sleeve', 's/s', '반팔', '숏슬리브', 'tee'], 'sleeveless top': ['sleeveless', 'tank', '나시', '민소매', '슬리브리스'], 'turtleneck top': ['turtleneck', '터틀넥', '폴라'], sweatpants: ['sweat pants', 'sweatpant', 'jogger', '스웻팬츠', '트레이닝'], gray: ['grey', '그레이', '회색'], pockets: ['pocket', 'pkt', '포켓', '주머니'], 'half-zip': ['half zip', 'halfzip', '하프집', '반집업', '하프 집업', 'quarter zip', '1/4 zip'], hoodie: ['hood', '후드', '후디'], 'puffer jacket': ['down', 'puffer', '패딩', '다운'], 'short puffer jacket': ['down', 'puffer', '패딩', '숏'], jeans: ['denim', 'jean', '데님', '청바지'], 't-shirt': ['tee', '티셔츠'], sweatshirt: ['sweat', 'crewneck', '맨투맨'], trousers: ['slacks', '슬랙스'], 'zip-up': ['zip', '집업'], 'knit sweater': ['knit', 'sweater', '니트', '스웨터'], 'denim jeans': ['denim', 'jean', '데님'], 'fleece jacket': ['fleece', '플리스', '후리스'], 'fur jacket': ['fur', '퍼'], 'leather jacket': ['leather', '가죽', '레더'], 'down jacket': ['down', '다운', '패딩'] };
   // 옷 이름 없이 "베이지 니트"처럼 소재만 말하면 그 소재가 곧 옷 종류
   const MOD_ITEM = { '니트': 'knit sweater', '데님': 'denim jeans', '플리스': 'fleece jacket', '후리스': 'fleece jacket', '퍼': 'fur jacket', '가죽': 'leather jacket', '레더': 'leather jacket', '다운': 'down jacket' };
   const DUAL = { '후드': 'hood', '모자': 'hood', '벨트': 'belt' }; // "후드 달린 코트" → coat with hood
@@ -114,7 +116,7 @@
   // 돌려주는 값: { prompt: 영어 문장('' = 못 알아들음), kws: 상품 이름에서 찾을 낱말 묶음들 }
   function parse(raw) {
     const s = String(raw || '').toLowerCase().trim();
-    const got = []; let i = 0, latin = '';
+    const got = [], negs = []; let i = 0, latin = '';
     const flush = () => { if (latin.trim()) got.push({ ko: latin.trim(), en: latin.trim(), kind: 'latin' }); latin = ''; };
     while (i < s.length) {
       const ch = s[i];
@@ -123,14 +125,21 @@
       const e = /[가-힣]/.test(ch) && ENTRIES.find((x) => s.startsWith(x.ko, i));
       if (!e) { i++; continue; }
       i += e.ko.length;
-      if (NEG.test(s.slice(i))) continue; // "로고 없는" → 뺌
+      if (NEG.test(s.slice(i))) { negs.push(e); continue; } // "로고 없는" → 뺌(이름에 있으면 결과에서도 뺀다)
       if (!got.some((g) => g.en === e.en && g.kind === e.kind)) got.push({ ...e }); // 사본: 아래에서 종류를 바꿀 수 있다
     }
     flush();
-    if (!got.length) return { prompt: '', kws: [] };
+    const altsOf = (g) => { // 같은 영어로 바뀌는 한국어 표기 + 영어 + ALSO + 영어 복수형의 단수(pockets → pocket)
+      const set = new Set([g.en, g.ko, ...(ALSO[g.en] || [])]);
+      if (/^[a-z]{4,}s$/.test(g.en)) set.add(g.en.slice(0, -1));
+      if (g.kind !== 'latin') for (const x of ENTRIES) if (x.en === g.en) set.add(x.ko);
+      return [...set].filter((x) => norm(x).length >= 2);
+    };
+    const neg = negs.flatMap(altsOf).map(norm);
+    if (!got.length) return { prompt: '', kws: [], neg, catText: '' };
     const of = (k) => got.filter((g) => g.kind === k);
     if (!of('item').length) { const m = got.find((g) => g.kind === 'mod' && MOD_ITEM[g.ko]); if (m) { m.kind = 'item'; m.en = MOD_ITEM[m.ko]; } }
-    let items = of('item');
+    let items = of('item').filter((g, _, all) => !all.some((o) => o !== g && o.en.length > g.en.length && o.en.includes(g.en))); // "롱슬리브 티셔츠" → t-shirt 중복 빼기
     const details = of('detail').map((g) => g.en);
     // "후드 달린 코트"처럼 다른 옷이 있으면 후드·모자·벨트는 옷이 아니라 디테일
     if (items.some((g) => !DUAL[g.ko])) for (const g of items.filter((x) => DUAL[x.ko])) { details.unshift(DUAL[g.ko]); items = items.filter((x) => x !== g); }
@@ -141,55 +150,79 @@
     // 상품 이름 맞추기: 같은 영어로 바뀌는 한국어 표기 + 영어 + ALSO
     const words = got.flatMap((g) => (g.kind === 'latin' ? g.en.split(/ +/).filter((w) => w.length >= 3).map((w) => ({ ko: w, en: w, kind: 'latin' })) : [g]));
     const kws = words.filter((g) => g.kind !== 'vibe').map((g) => {
-      const set = new Set([g.en, g.ko, ...(ALSO[g.en] || [])]);
-      if (g.kind !== 'latin') for (const x of ENTRIES) if (x.en === g.en) set.add(x.ko);
-      const raw = [...set].filter((x) => norm(x).length >= 2);
+      const raw = altsOf(g);
       return { kind: g.kind, alts: raw.map(norm), raw };
     }).filter((k) => k.alts.length);
-    return { prompt, kws };
+    // 사이트 분류(카테고리)로 거를 때 쓸 글: 옷 종류(+모양) 낱말만 — "후드 달린 코트"를 후드티가 아니라 코트로
+    const catText = items.length ? [...of('mod').map((g) => g.ko), ...items.map((g) => g.ko)].join(' ') : '';
+    return { prompt, kws, neg, catText };
   }
   const toEnglish = (raw) => parse(raw).prompt;
 
   // 후보를 상품 이름과도 맞춰 다시 줄 세운다 — 설명한 낱말이 이름에 들어 있으면 위로.
   // 사진 닮음 점수 차이는 보통 0.01 안쪽이다. 모양·디테일(반집업·카라 등)이 설명의 핵심이라 가장 크게,
   // 옷 종류 다음, 색은 작게 더한다. 설명한 낱말이 이름에 모두 들어 있으면 덤을 준다.
+  // 말하지 않은 뚜렷한 모양(목폴라·하이넥·후드 등)이 이름에 있으면 뒤로 민다 — "롱슬리브"에 목폴라 티가 섞이던 문제(2026-12-08 제보).
   const WEIGHT = { detail: 0.05, mod: 0.04, color: 0.04, latin: 0.03, item: 0.02 };
-  function rerank(rows, kws) {
-    const score = (r) => {
-      const t = norm(r.title || '');
-      const hit = kws.filter((k) => k.alts.some((a) => t.includes(a)));
-      return r.similarity + hit.reduce((s, k) => s + (WEIGHT[k.kind] || 0.01), 0) + (kws.length > 1 && hit.length === kws.length ? 0.02 : 0);
-    };
-    return rows.map((r) => ({ id: r.id, s: score(r) })).sort((a, b) => b.s - a.s);
+  const DISTINCT = ['turtleneck', '터틀넥', '목폴라', '폴라티', '폴라넥', 'highneck', '하이넥', 'mockneck', '모크넥', 'hood', '후드', 'henley', '헨리넥'].map(norm);
+  function score(r, kws) {
+    const t = norm(r.title || '');
+    const hit = kws.filter((k) => k.alts.some((a) => t.includes(a)));
+    const asked = kws.flatMap((k) => k.alts);
+    const unasked = DISTINCT.some((d) => t.includes(d) && !asked.some((a) => a.includes(d) || d.includes(a)));
+    return r.similarity + hit.reduce((s, k) => s + (WEIGHT[k.kind] || 0.01), 0) + (kws.length > 1 && hit.length === kws.length ? 0.02 : 0) - (unasked ? 0.06 : 0);
   }
 
-  // 글로 찾기 후보 = AI가 고른 60개 + 이름에 가장 구체적인 낱말(모양·디테일, 없으면 옷 종류)이 들어간 상품.
-  // 옷 종류도 있으면 "둘 다 들어간 것"을 먼저 60개, 그다음 구체적 낱말만 들어간 것 40개.
-  // 이름으로 찾은 것은 저장된 사진 임베딩으로 닮음 점수를 여기서 계산한다(AI 60위 밖의 "반집업 후드"를 살리려고).
+  // 글로 찾기 후보 = AI가 고른 60개 + 사이트 분류로 "옷 종류·색이 맞는" 상품(최대 300개) + 이름에 구체적 낱말(모양·디테일)이 든 상품.
+  // 이름·분류로 찾은 것은 저장된 사진 임베딩으로 닮음 점수를 여기서 계산한다.
+  // 그다음 걸러서 줄 세운다: 옷 종류(4) > 색(2) > 디테일이 이름에 있음(1) 순으로 단계를 매겨, 높은 단계가 12개 이상이면 그 단계만 보여 준다.
+  // (예: "포켓이 달린 그레이 롱슬리브" → 회색·긴팔티·이름에 포켓 → 회색·긴팔티 → … 순, 다른 색이나 다른 옷은 충분하면 아예 빠진다)
   const orOf = (k) => k.raw.map((x) => 'title.ilike.*' + x.replace(/[\s\-_/]+/g, '*').replace(/[,()*]+$/, '') + '*').join(',');
-  async function textCandidates(v, kws, rows) {
+  const overlap = (a, b) => (a || []).some((x) => b.includes(x));
+  async function textCandidates(v, P, rows) {
+    const { kws } = P;
+    const T = window.StyleFinderTaxonomy;
+    const cats = T && P.catText ? T.expandSelection(T.parseQuery(P.catText).categories) : [];
+    const colors = T ? T.parseQuery(P.raw).colors : [];
     const pick = kws.find((k) => k.kind === 'mod' || k.kind === 'detail' || k.kind === 'latin') || kws.find((k) => k.kind === 'item');
     const item = kws.find((k) => k.kind === 'item' && k !== pick);
     const pool = new Map(rows.map((r) => [r.id, { id: r.id, similarity: r.similarity }]));
-    const base = () => sb.from('product_group').select('id,title,embedding').in('brand_id', myFolderIds).gt('min_price', 0).not('embedding', 'is', null);
+    const SEL = 'id,title,colors,categories';
+    const base = () => sb.from('product_group').select(SEL + ',embedding').in('brand_id', myFolderIds).gt('min_price', 0).not('embedding', 'is', null);
     const queries = [];
+    if (cats.length || colors.length) {
+      let q = base();
+      if (cats.length) q = q.overlaps('categories', cats);
+      if (colors.length) q = q.overlaps('colors', colors);
+      queries.push(q.limit(300));
+    }
     if (pick && item) queries.push(base().or(`and(or(${orOf(pick)}),or(${orOf(item)}))`).limit(60));
     if (pick) queries.push(base().or(orOf(pick)).limit(40));
     for (const { data } of await Promise.all(queries)) {
       for (const x of data || []) {
-        if (pool.has(x.id)) continue;
+        if (pool.has(x.id) && pool.get(x.id).title != null) continue;
         let e = x.embedding; if (typeof e === 'string') { try { e = JSON.parse(e); } catch { continue; } }
         if (!Array.isArray(e) || e.length !== v.length) continue;
         let d = 0, n = 0; for (let i = 0; i < e.length; i++) { d += e[i] * v[i]; n += e[i] * e[i]; }
-        pool.set(x.id, { id: x.id, similarity: d / (Math.sqrt(n) || 1), title: x.title });
+        pool.set(x.id, { id: x.id, similarity: d / (Math.sqrt(n) || 1), title: x.title, colors: x.colors, categories: x.categories });
       }
     }
     const need = [...pool.values()].filter((r) => r.title == null).map((r) => r.id);
     if (need.length) {
-      const { data } = await sb.from('product_group').select('id,title').in('id', need);
-      for (const x of data || []) { const p = pool.get(x.id); if (p) p.title = x.title; }
+      const { data } = await sb.from('product_group').select(SEL).in('id', need);
+      for (const x of data || []) { const p = pool.get(x.id); if (p) Object.assign(p, { title: x.title, colors: x.colors, categories: x.categories }); }
     }
-    return rerank([...pool.values()], kws);
+    const details = kws.filter((k) => k.kind === 'detail');
+    const list = [...pool.values()]
+      .filter((r) => !P.neg.some((n) => norm(r.title || '').includes(n))) // "목폴라 없는" → 이름에 목폴라가 있으면 뺀다
+      .map((r) => {
+        const t = norm(r.title || '');
+        const tier = ((!cats.length || overlap(r.categories, cats)) ? 4 : 0) + ((!colors.length || overlap(r.colors, colors)) ? 2 : 0)
+          + (details.every((k) => k.alts.some((a) => t.includes(a))) ? 1 : 0);
+        return { id: r.id, tier, s: score(r, kws) };
+      });
+    const level = [7, 6, 4, 0].find((lv) => list.filter((r) => r.tier >= lv).length >= 12) ?? 0;
+    return list.filter((r) => r.tier >= level).sort((a, b) => b.tier - a.tier || b.s - a.s);
   }
 
   function setState(text, busy) {
@@ -208,16 +241,16 @@
     return true;
   }
 
-  async function search(makeVector, title, size, kws) {
+  async function search(makeVector, title, size, P) {
     try {
       setState(`AI 준비 중… (처음 한 번만 약 ${size}MB를 받습니다)`, true);
       const v = await makeVector((pct) => setState(`AI 준비 중… ${pct}% (처음 한 번만 약 ${size}MB)`, true));
       setState('비슷한 옷을 찾는 중…', true);
-      const { data, error } = await sb.rpc('match_products', { q: JSON.stringify(v), brand_ids: myFolderIds, k: kws ? 60 : 40 });
+      const { data, error } = await sb.rpc('match_products', { q: JSON.stringify(v), brand_ids: myFolderIds, k: P ? 60 : 40 });
       if (error) throw error;
       let ids = (data || []).map((r) => r.id);
-      if (kws && kws.length) { // 글로 찾기: 후보를 넓혀 상품 이름과 맞춰 다시 줄 세우고 40개만
-        ids = (await textCandidates(v, kws, data)).slice(0, 40).map((x) => x.id);
+      if (P) { // 글로 찾기: 후보를 넓혀 옷 종류·색으로 거르고 상품 이름과 맞춰 다시 줄 세우고 40개만
+        ids = (await textCandidates(v, P, data || [])).slice(0, 40).map((x) => x.id);
       }
       if (!ids.length) { setState('아직 비슷한 상품을 찾지 못했습니다. 상품 사진 분석이 끝나는 대로 더 많이 찾아 드립니다.'); return; }
       setState('');
@@ -241,10 +274,11 @@
   function onText(raw) {
     const q = String(raw || '').trim();
     if (!q || !canSearch()) return;
-    const { prompt: english, kws } = parse(q);
+    const P = parse(q);
+    const english = P.prompt;
     if (!english) { setState('알아듣지 못했습니다. "반집업 형태의 검정색 후드"처럼 색·모양·옷 종류를 적어 주십시오.'); return; }
     const run = window.__vfindTextStub || embedText;
-    search((p) => run(english, p), `"${q.slice(0, 20)}" 글로 찾은 상품`, 43, kws);
+    search((p) => run(english, p), `"${q.slice(0, 20)}" 글로 찾은 상품`, 43, { ...P, raw: q });
   }
 
   document.addEventListener('change', (e) => {
