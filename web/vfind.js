@@ -188,7 +188,7 @@
     const item = kws.find((k) => k.kind === 'item' && k !== pick);
     const pool = new Map(rows.map((r) => [r.id, { id: r.id, similarity: r.similarity }]));
     const SEL = 'id,title,colors,categories';
-    const base = () => sb.from('product_group').select(SEL + ',embedding').in('brand_id', myFolderIds).gt('min_price', 0).not('embedding', 'is', null);
+    const base = () => sb.from('product_group').select(SEL + ',product_embedding!inner(embedding)').in('brand_id', myFolderIds).gt('min_price', 0); // #26 임베딩은 별도 표
     const queries = [];
     if (cats.length || colors.length) {
       let q = base();
@@ -201,7 +201,8 @@
     for (const { data } of await Promise.all(queries)) {
       for (const x of data || []) {
         if (pool.has(x.id) && pool.get(x.id).title != null) continue;
-        let e = x.embedding; if (typeof e === 'string') { try { e = JSON.parse(e); } catch { continue; } }
+        const pe = Array.isArray(x.product_embedding) ? x.product_embedding[0] : x.product_embedding;
+        let e = pe && pe.embedding; if (typeof e === 'string') { try { e = JSON.parse(e); } catch { continue; } }
         if (!Array.isArray(e) || e.length !== v.length) continue;
         let d = 0, n = 0; for (let i = 0; i < e.length; i++) { d += e[i] * v[i]; n += e[i] * e[i]; }
         pool.set(x.id, { id: x.id, similarity: d / (Math.sqrt(n) || 1), title: x.title, colors: x.colors, categories: x.categories });
