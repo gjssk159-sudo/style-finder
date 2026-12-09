@@ -209,7 +209,33 @@
   // ── 탭 이동 ──
   const tabs = document.querySelectorAll('.tabbar button');
   function setTab(name) { tabs.forEach((b) => b.classList.toggle('on', b.dataset.tab === name)); }
-  function showAi() {
+  // ── 전체 화면(AI·마이·위시리스트) 열고 닫기 + 뒤로가기(#28, 2026-12-09 제보) ──
+  // 1) 열 때 브라우저 기록을 한 칸 남겨서 뒤로가기가 사이트를 나가지 않고 화면만 닫게 한다(마이 → 위시리스트는 한 칸 더).
+  // 2) PC는 아래 탭바가 없어 전체 화면이 메뉴까지 덮으면 갇힌다 → 위쪽 메뉴 줄 아래에서 열고, 닫으면 보던 위치로 돌아온다.
+  let depth = 0, ignorePops = 0, savedY = 0;
+  const anyOpen = () => !$('aiView').hidden || !$('myView').hidden || !$('cartView').hidden;
+  function enterView(extra) {
+    if (!anyOpen()) {
+      history.pushState({ sfView: 1 }, '', location.href); depth = 1; // 먼저 기록 — 홈 칸에 지금 스크롤 위치가 남도록
+      if (!mq.matches) { // PC: 메뉴 줄이 보이게 맨 위로 올리고 그 아래에서 연다
+        savedY = window.scrollY;
+        window.scrollTo(0, 0);
+        const tb = document.querySelector('.topbar');
+        root.style.setProperty('--view-top', Math.round(tb ? tb.getBoundingClientRect().bottom + 12 : 0) + 'px');
+      }
+    } else if (extra) { history.pushState({ sfView: 2 }, '', location.href); depth++; }
+  }
+  function hideViews() {
+    const was = anyOpen();
+    $('aiView').hidden = true;
+    $('cartView').hidden = true;
+    $('myView').hidden = true;
+    root.classList.remove('ai-open');
+    setTab('home');
+    if (was && !mq.matches) window.scrollTo(0, savedY);
+  }
+  function showAi(noPush) {
+    if (noPush !== true) enterView();
     $('cartView').hidden = true;
     $('myView').hidden = true;
     $('aiView').hidden = false;
@@ -217,15 +243,13 @@
     setTab('ai');
     $('aiView').scrollTop = 0;
   }
-  function hideAi() {
-    $('aiView').hidden = true;
-    $('cartView').hidden = true;
-    $('myView').hidden = true;
-    root.classList.remove('ai-open');
-    setTab('home');
+  function hideAi() { // 화면의 닫기 버튼·홈 탭·로고 등: 바로 닫고, 남겨 둔 기록 칸도 되돌린다
+    hideViews();
+    if (depth > 0) { ignorePops++; history.go(-depth); depth = 0; }
   }
   function showCart() { // #15 위시리스트 화면(AI 화면과 같은 전체 화면 방식, 마이 → 위시리스트에서 연다)
     cartFromMy = !$('myView').hidden;
+    enterView(cartFromMy);
     $('aiView').hidden = true;
     $('myView').hidden = true;
     root.classList.add('ai-open');
@@ -233,8 +257,12 @@
     window.showCartView();
   }
   let cartFromMy = false;
-  function closeCart() { if (cartFromMy) showMy(); else hideAi(); } // 마이에서 열었으면 마이로 돌아간다
-  function showMy() { // #17 마이 화면(전체 화면)
+  function closeCart() { // 마이에서 열었으면 마이로 돌아간다
+    if (cartFromMy && depth >= 2) { history.back(); return; } // popstate가 마이를 다시 보여 준다
+    if (cartFromMy) showMy(true); else hideAi();
+  }
+  function showMy(noPush) { // #17 마이 화면(전체 화면)
+    if (noPush !== true) enterView();
     $('aiView').hidden = true;
     $('cartView').hidden = true;
     $('myView').hidden = false;
@@ -242,6 +270,13 @@
     setTab('my');
     $('myView').scrollTop = 0;
   }
+  window.addEventListener('popstate', () => {
+    if (ignorePops > 0) { ignorePops--; if (window.syncUrl) window.syncUrl(); return; } // hideAi가 스스로 되돌린 것
+    if (depth <= 0) return;
+    depth--;
+    if (depth >= 1 && !$('cartView').hidden && cartFromMy) showMy(true); // 위시리스트 → 마이
+    else { depth = 0; hideViews(); }
+  });
   window.showMyView = showMy;
   window.openCartTab = showCart;
   window.showAiView = showAi;

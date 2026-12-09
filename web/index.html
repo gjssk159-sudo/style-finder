@@ -259,6 +259,8 @@
   .hero-slide:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   /* #16 브랜드 랭킹: 한 줄씩 위로 넘어가며 1~10위 */
   .rank { display: none; }
+  /* #28 PC에서도 랭킹 줄을 보인다(전엔 모바일 전용) — 검색창 위 한 줄 */
+  @media (min-width: 701px) { .rank { display: flex; flex: 1 1 100%; min-width: 0; max-width: 420px; align-items: center; gap: 8px; height: 32px; margin: 10px 0 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; letter-spacing: 0; cursor: pointer; } .rank[hidden] { display: none; } }
   /* 랭킹 표시: 우리 민트색 네모 꼬리표 + 올라가는 막대 아이콘(#16) */
   .rank-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px; border-radius: 6px; background: var(--accent-bg, var(--faint)); color: var(--accent-ink, var(--ink)); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
   .rank-badge svg { width: 12px; height: 12px; fill: currentColor; }
@@ -667,6 +669,8 @@
   .toolrow, .tabbar, .sheet-head, .sheet-cta, .sheet-dim, .m-actions, .fcard, #sizeChips { display: none; }
   .sheet-dim[hidden], .aiview[hidden] { display: none; }
   .aiview { position: fixed; inset: 0; z-index: 25; background: #f3f4f3; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  /* #28 PC: 아래 탭바가 없으니 전체 화면은 위쪽 메뉴 줄 아래에서 연다(메뉴가 덮이면 갇힘). 열린 동안 뒤 페이지는 스크롤 안 되게 */
+  @media (min-width: 701px) { .aiview { top: var(--view-top, 0px); border-top: 1px solid var(--line); } html.ai-open { overflow: hidden; } .ai-top .logo { visibility: hidden; } .cart-grab { display: none; } } /* PC: 위 메뉴 줄에 로고가 있으니 AI 화면 안 로고는 숨김, 끌어내리는 손잡이는 휴대폰 전용 */
   .ai-in { max-width: 560px; margin: 0 auto; padding: 22px 16px 130px; }
   .ai-top { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 18px; }
   .ai-top .logo { font-size: 19px; }

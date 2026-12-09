@@ -24,7 +24,7 @@ const BASE = `http://127.0.0.1:${server.address().port}/`;
 // ── 가짜 데이터 ──
 const REF = 'fipjvgglzlvksepdjxjv';
 const UID = '00000000-0000-4000-8000-000000000001';
-const brands = ['온결', '무드랩', '소요', '헤이든', '파인스튜디오'].map((n, i) => ({ id: 100 + i, name: n, type: 'cafe24', status: 'active', added_by: null }));
+const brands = ['온결', '무드랩', '소요', '헤이든', '파인스튜디오'].map((n, i) => ({ id: 100 + i, name: n, type: 'cafe24', status: 'ready', added_by: null }));
 const products = Array.from({ length: 12 }, (_, i) => ({
   id: 1000 + i, brand: brands[i % 5].name, brand_id: brands[i % 5].id,
   title: ['울 블렌드 오버핏 싱글 코트', '코튼 와이드 데님 팬츠', '라운드넥 캐시미어 니트', '레더 미니 숄더백', '헤비 코튼 후드 집업', '스트라이프 옥스퍼드 셔츠'][i % 6],
@@ -138,6 +138,28 @@ const browser = await chromium.launch();
   try { await tab(p, 'home'); await p.waitForTimeout(400); } catch {} // 마이는 전체 화면이라(#17) 홈으로 돌아와서 문의 버튼을 누른다
   await check('질문하기: 질문 창이 열린다', async () => { await p.locator('#qaFab').click(); await p.waitForTimeout(600); await shot(p, '7-qa'); return isOpen(p, '#qaPanel'); });
   await check('로그인 후: 화면 오류 없음', async () => s.errors.length === 0 || (console.log(s.errors), false));
+  await s.ctx.close();
+}
+
+// 3) PC 폭(#28, 2026-12-09 제보: PC에서 마이를 열면 메뉴가 안 눌리고, 뒤로가기 하면 사이트를 나감, 랭킹이 안 보임)
+{
+  const s = await open(browser, { login: true, width: 1440, height: 900 });
+  const p = s.page;
+  await check('PC: 랭킹 줄이 보인다', async () => p.evaluate(() => { const r = document.getElementById('rank'); return !r.hidden && getComputedStyle(r).display !== 'none'; }));
+  await check('PC: Mypage를 열어도 위 메뉴(내 폴더·AI 서비스)가 눌린다', async () => {
+    await p.locator('#authArea .my-btn').click(); await p.waitForTimeout(400);
+    await p.locator('#folderNavBtn').click({ timeout: 2000 }); await p.waitForTimeout(300);
+    const folder = await isOpen(p, '#folderDialog'); await closeAll(p);
+    await p.locator('.nav-links .nav-ai').click({ timeout: 2000 }); await p.waitForTimeout(300);
+    return folder && isOpen(p, '#aiView');
+  });
+  await check('뒤로가기: Mypage에서 뒤로가기 하면 사이트 안 홈으로 돌아온다', async () => {
+    await p.locator('.ai-back').click(); await p.waitForTimeout(500);
+    await p.locator('#authArea .my-btn').click(); await p.waitForTimeout(400);
+    await p.goBack(); await p.waitForTimeout(700);
+    return p.url().startsWith(BASE) && p.evaluate(() => document.getElementById('myView').hidden);
+  });
+  await check('PC: 화면 오류 없음', async () => s.errors.length === 0 || (console.log(s.errors), false));
   await s.ctx.close();
 }
 

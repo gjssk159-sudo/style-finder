@@ -665,6 +665,10 @@ function openBrandCombo() {
   input.select();
 }
 
+// #28 PC: 브랜드 목록을 펼친 채 페이지를 스크롤하면 목록만 떨어져 상품 위에 떠 있었다 → 스크롤하면 접는다(휴대폰은 필터 시트 안이라 해당 없음)
+addEventListener('scroll', () => {
+  if (innerWidth > 700 && document.getElementById('brandComboList').classList.contains('open')) { closeBrandCombo(); document.getElementById('brandInput').blur(); }
+}, { passive: true });
 function closeBrandCombo() {
   const input = document.getElementById('brandInput');
   document.getElementById('brandComboList').classList.remove('open');
@@ -1460,6 +1464,9 @@ async function renderCurrentPage() {
   if (totalState !== 'wait') saveHomeCache(p.toString(), data, lastTotal, meta.innerHTML); // 세는 중이면 다 센 뒤에 저장
   saveScrollState(); // 렌더 직후에도 저장 — 스크롤 이벤트가 한 번도 안 걸린 채로 바로 상품을 눌러도 최신 상태가 남게
 }
+
+// 뒤로가기로 화면(AI·마이)을 닫은 뒤 주소를 지금 검색 조건에 맞춘다(shell.js)
+window.syncUrl = () => { const p = qs(); history.replaceState(0, '', p.toString() ? '?' + p.toString() : location.pathname); };
 
 // 검색창에 카테고리 단어(예: "후드티", "바지")를 직접 치면 칩 선택은 풀고 검색창 쪽을 따른다.
 function syncCatWithQuery() {
