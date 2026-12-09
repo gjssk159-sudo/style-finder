@@ -50,8 +50,9 @@
   header::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: linear-gradient(90deg, var(--ink) 0, var(--ink) 18%, rgba(17,17,17,.35) 52%, rgba(17,17,17,0) 100%); }
   .header-inner { max-width: 1400px; margin: 0 auto; position: relative; }
   .topbar { display: flex; align-items: center; gap: 30px; padding-bottom: 16px; }
-  .logo { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 800; letter-spacing: -.03em; word-spacing: 0; text-transform: uppercase; color: var(--ink); cursor: pointer; white-space: nowrap; }
-  .logo-mark { width: 9px; height: 9px; min-width: 9px; border-radius: 3px; background: var(--accent); }
+  @media (min-width: 1181px) { .topbar { padding-bottom: 5px; } } /* 넓은 PC: 로고 아래(랭킹 줄까지) 여백을 위 여백과 같게(12-09 측정) */
+  .logo { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 27px; font-weight: 800; letter-spacing: -.03em; word-spacing: 0; text-transform: uppercase; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .logo-mark { width: 10px; height: 10px; min-width: 10px; border-radius: 3px; background: var(--accent); }
   .spacer { flex: 1; }
   .nav-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px 16px; align-items: center; }
   .nav-links button { white-space: nowrap; } /* 메뉴가 늘어 중간 폭 PC에서 "이용/안내"처럼 한 글자씩 꺾이던 것 막기 */
@@ -231,7 +232,7 @@
   .df-act button:disabled { opacity: .7; }
   /* 중간 폭 PC(701~1180px): 메뉴는 로고 아래 한 줄로(오른쪽 위에 두 줄로 뭉치지 않게), 대시보드는 2장씩 보이고 옆으로 넘김 */
   @media (min-width: 701px) and (max-width: 1180px) {
-    .topbar { flex-wrap: wrap; row-gap: 10px; }
+    .topbar { flex-wrap: wrap; row-gap: 12px; } /* 로고 위아래 여백을 같게(12-09 측정 28/28) */
     .nav-links { order: 3; flex: 1 1 100%; flex-wrap: nowrap; justify-content: flex-start; gap: 22px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
     .nav-links::-webkit-scrollbar { display: none; }
     .hero-track { overflow-x: auto !important; scroll-snap-type: x mandatory; scrollbar-width: none; }
@@ -260,7 +261,7 @@
   /* #16 브랜드 랭킹: 한 줄씩 위로 넘어가며 1~10위 */
   .rank { display: none; }
   /* #28 PC에서도 랭킹 줄을 보인다(전엔 모바일 전용) — 검색창 위 한 줄 */
-  @media (min-width: 701px) { .rank { display: flex; flex: 1 1 100%; min-width: 0; max-width: 420px; align-items: center; gap: 8px; height: 32px; margin: 10px 0 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; letter-spacing: 0; cursor: pointer; } .rank[hidden] { display: none; } }
+  @media (min-width: 701px) { .rank { display: flex; flex: 1 1 100%; min-width: 0; max-width: 420px; align-items: center; gap: 8px; height: 32px; margin: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; letter-spacing: 0; cursor: pointer; } .rank[hidden] { display: none; } }
   /* 랭킹 표시: 우리 민트색 네모 꼬리표 + 올라가는 막대 아이콘(#16) */
   .rank-badge { flex: none; display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px 0 6px; border-radius: 6px; background: var(--accent-bg, var(--faint)); color: var(--accent-ink, var(--ink)); font-size: 11.5px; font-weight: 600; letter-spacing: .02em; }
   .rank-badge svg { width: 12px; height: 12px; fill: currentColor; }
@@ -622,7 +623,7 @@
   @media (max-width: 700px) {
     header { position: relative; padding: 14px 16px 0; }
     .topbar { flex-wrap: wrap; gap: 12px 8px; padding-bottom: 12px; }
-    .logo { font-size: 20px; letter-spacing: -.03em; word-spacing: 0; gap: 8px; }
+    .logo { font-size: 22px; letter-spacing: -.03em; word-spacing: 0; gap: 8px; }
     .logo-mark { width: 7px; height: 7px; min-width: 7px; border-radius: 2px; }
     .nav-links { order: 3; flex-basis: 100%; gap: 16px; }
     #authArea .who { display: none; }
@@ -706,10 +707,10 @@
   .nav-links .nav-ai svg { stroke-width: 1.5; }
   @media (max-width: 700px) {
     :root { --bg: #f3f4f3; --line: #e8e9e7; }
-    header { position: relative; z-index: auto; backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent; padding: 14px 16px 0; } /* 고정 위치 시트가 헤더 안에 갇히지 않게 */
+    header { position: relative; z-index: auto; backdrop-filter: none; -webkit-backdrop-filter: none; background: transparent; padding: 16px 16px 0; } /* 고정 위치 시트가 헤더 안에 갇히지 않게 */
     header::after { display: none; }
     .nav-links, #authArea { display: none; }
-    .topbar { flex-wrap: nowrap; align-items: center; padding-bottom: 14px; }
+    .topbar { flex-wrap: nowrap; align-items: center; padding-bottom: 11px; } /* 로고 위아래 여백 같게(12-09 측정) */
     .spacer { display: none; }
     .m-actions { display: flex; gap: 8px; margin-left: auto; }
     .m-ic { width: 36px; height: 36px; padding: 0; border-radius: 50%; background: #fff; color: var(--ink); border: 1px solid var(--line); display: grid; place-items: center; }

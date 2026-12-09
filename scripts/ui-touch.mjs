@@ -405,7 +405,7 @@ await p.evaluate(() => hideAiView());
   note('새 소식: 제목 위·아래 여백이 같고(차이 4px 이하) 맨 아래 칸 밑 여백 28px 이상', Math.abs(ng[0] - ng[1]) <= 4 && ng[2] >= 28, JSON.stringify(ng));
   const titles = await vp.evaluate(() => [...document.querySelectorAll('.sd-title, .my-top h1, .cart-head h1')].map((e) => [e.textContent.trim(), getComputedStyle(e).fontSize, getComputedStyle(e).fontWeight]));
   note('창·화면 제목이 모두 20px 이하·600 이하(너무 크고 굵지 않게)', titles.length >= 5 && titles.every((t) => parseFloat(t[1]) <= 20 && +t[2] <= 600), JSON.stringify(titles));
-  note('로고 글자 20px(아주 조금 크게)', await vp.evaluate(() => getComputedStyle(document.querySelector('header .logo')).fontSize) === '20px');
+  note('로고 글자 22px(12-09 사용자 요청으로 조금 더 크게)', await vp.evaluate(() => getComputedStyle(document.querySelector('header .logo')).fontSize) === '22px');
   note('알림 종을 누르면 새 소식이 열리고 초록 점이 사라진다', nw.open && nw.n >= 3 && !nw.dot, JSON.stringify(nw));
   if (shotDir) await vp.screenshot({ path: join(shotDir, 'news.png') });
   await vp.evaluate(() => newsDialog.close());
