@@ -10,6 +10,7 @@ import { groupItems } from './dedupe.js';
 import { getSupabaseAdmin } from './lib/supabase.js';
 import { assignFirstSeen, numOf } from './lib/first-seen.js';
 import { estimateListedAt } from './lib/listed-at.js';
+import { isNotProduct } from './lib/not-product.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const outDir = join(root, 'data', 'out');
@@ -106,7 +107,7 @@ async function main() {
 
   const items = [];
   for (const f of files) {
-    const arr = JSON.parse(readFileSync(join(outDir, f), 'utf8')).filter((it) => it.title);
+    const arr = JSON.parse(readFileSync(join(outDir, f), 'utf8')).filter((it) => it.title && !isNotProduct(it)); // 개인결제창·배송비 등은 상품이 아님 → 안 올리고, 이미 있던 것은 아래 '오래된 데이터 정리'에서 지워짐
     items.push(...arr);
   }
   console.log(`\n수집 데이터: ${files.length}개 파일, ${items.length}개 offer`);
