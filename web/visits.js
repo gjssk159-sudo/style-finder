@@ -1,7 +1,7 @@
 // #27 방문 기록(운영자 제외) + 운영자 전용 "방문 통계" 창(30초마다 저절로 새로 고침)
 // 쓰기·읽기는 모두 supabase/visits.sql 의 함수로만 한다. 운영자 판별은 서버가 다시 한다(여기는 메뉴를 보일지만 정함).
 (() => {
-  const OWNERS = ['a102da6a-612b-40b1-9908-acd5225ea19b', '635d59b5-b200-4d4a-9372-753bed57fa80'];
+  const OWNERS = ['a102da6a-612b-40b1-9908-acd5225ea19b', '635d59b5-b200-4d4a-9372-753bed57fa80', 'd1a8c090-2565-47e9-a660-37c735c06e8b'];
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const noTrack = () => { try { return localStorage.getItem('sf_no_track') === '1'; } catch { return true; } };

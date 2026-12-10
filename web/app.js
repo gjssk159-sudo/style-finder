@@ -1893,7 +1893,7 @@ for (const id of ['priceMin', 'priceMax']) document.getElementById(id).addEventL
     sessionP,
   ]);
   currentUser = sessionResult.data.session?.user || null;
-  if (currentUser && ['a102da6a-612b-40b1-9908-acd5225ea19b', '635d59b5-b200-4d4a-9372-753bed57fa80'].includes(currentUser.id)) try { localStorage.setItem('sf_no_track', '1'); } catch {} // 운영자 기기는 방문 통계에서 뺀다(index.html 머리 참고)
+  if (currentUser && ['a102da6a-612b-40b1-9908-acd5225ea19b', '635d59b5-b200-4d4a-9372-753bed57fa80', 'd1a8c090-2565-47e9-a660-37c735c06e8b'].includes(currentUser.id)) try { localStorage.setItem('sf_no_track', '1'); } catch {} // 운영자 기기는 방문 통계에서 뺀다(index.html 머리 참고)
   if (lastAuthUserId === undefined) lastAuthUserId = currentUser?.id || null;
   renderAuthArea();
 

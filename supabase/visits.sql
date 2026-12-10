@@ -24,10 +24,18 @@ create table if not exists public.visit_live (
 );
 alter table public.visit_live enable row level security;
 
+-- 운영자 계정 목록은 여기 한 곳(web/visits.js·app.js·index.html 의 목록과 같게 유지).
+-- 12-10: 공모전 제출용 계정(d1a8c090…) 추가(사용자 요청)
+create or replace function public.sf_owner_ids() returns uuid[]
+language sql immutable
+as $$
+  select array['a102da6a-612b-40b1-9908-acd5225ea19b'::uuid, '635d59b5-b200-4d4a-9372-753bed57fa80'::uuid, 'd1a8c090-2565-47e9-a660-37c735c06e8b'::uuid];
+$$;
+
 create or replace function public.sf_is_owner() returns boolean
 language sql stable set search_path = public
 as $$
-  select coalesce(auth.uid() in ('a102da6a-612b-40b1-9908-acd5225ea19b'::uuid, '635d59b5-b200-4d4a-9372-753bed57fa80'::uuid), false);
+  select coalesce(auth.uid() = any(public.sf_owner_ids()), false);
 $$;
 
 -- 방문·클릭 한 건 기록 + 지금 접속 표시
@@ -71,7 +79,7 @@ declare
   today date := (now() at time zone 'Asia/Seoul')::date;
   t0 timestamptz := (today::timestamp at time zone 'Asia/Seoul');
   w0 timestamptz := ((today - 6)::timestamp at time zone 'Asia/Seoul');
-  owners uuid[] := array['a102da6a-612b-40b1-9908-acd5225ea19b'::uuid, '635d59b5-b200-4d4a-9372-753bed57fa80'::uuid];
+  owners uuid[] := public.sf_owner_ids();
   r jsonb;
 begin
   if not public.sf_is_owner() then raise exception 'forbidden'; end if;
