@@ -5,7 +5,7 @@
 초대 기반으로 운영 중인 모바일 우선 PWA(https://myselectshop.vercel.app). AI 탭에 "사진·글 묘사로 내 폴더에서 비슷한 옷 찾기"(#25, 무료·기기 안 분석)를 올렸고, 추천 브랜드는 10곳으로 늘림.
 
 ## 1. 다음 첫 작업
-12-10 배포: 방문 통계(#27) — Mypage → 운영 → 방문 통계(운영자 3계정만, 30초 새로고침). DB는 supabase/visits.sql(적용됨). 운영자 추가 시 sf_owner_ids()+web 3곳(visits.js·app.js·index.html) 같이.
+12-10 배포: 방문 통계(#27) — Mypage → 운영 → 방문 통계(운영자 2계정만 봄, 공모전 계정은 기록만 제외, 사람 단위로 셈, 30초 새로고침). DB는 supabase/visits.sql(적용됨). 보는 사람은 sf_owner_ids()+visits.js OWNERS, 기록 제외는 sf_excluded_ids()+visits.js NO_TRACK·app.js·index.html 같이.
 12-09 배포: PC 메뉴 갇힘·뒤로가기·랭킹 PC 표시(#28, c4bf1b9). 다음은 #27 방문자 실시간 화면(사용자 방식 승인 — 방문 기록 표 SQL은 사용자가 SQL Editor에 붙여넣기).
 12-08 배포 완료: 첫 화면 속도(34aea6b)·필터 초기화(2149c30)·글로 찾기 거르기(151561e).
 #26 [T-26](tasks/T-26.md) 1·3단계 끝(12-09). 하루 쉰 뒤 첫 화면 재기 + 12-10 새벽 수집 로그에서 새 표(product_embedding) 채움 확인. 그다음 #24 자체 제작 화면 쇼핑몰 자동 판별(등록 함수가 목록 화면의 "Load More" 버튼을 보면 `platform=load_more`로). 시작 전 `supabase/functions/register-brand/` 와 `src/adapters/load-more.js` 를 읽는다.
