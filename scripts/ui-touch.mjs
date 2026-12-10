@@ -428,9 +428,9 @@ await p.evaluate(() => hideAiView());
     shown: !document.getElementById('myView').hidden, tabOn: document.querySelector('.tabbar [data-tab=my]').classList.contains('on'),
     av: document.getElementById('myAv').textContent, name: document.getElementById('myName').textContent,
     stats: [...document.querySelectorAll('.my-stats em')].map((e) => e.textContent),
-    rows: [...document.querySelectorAll('#myView .my-row > span:first-of-type')].map((e) => e.textContent),
+    rows: [...document.querySelectorAll('#myView .my-row > span:first-of-type')].filter((e) => e.offsetParent).map((e) => e.textContent), // 운영자 전용 줄(#27)은 숨어 있으니 빼고 센다
     pwInline: !!document.querySelector('#myView input[type=password]'),
-    rowH: Math.min(...[...document.querySelectorAll('#myView .my-row')].map((e) => e.getBoundingClientRect().height)),
+    rowH: Math.min(...[...document.querySelectorAll('#myView .my-row')].filter((e) => e.offsetParent).map((e) => e.getBoundingClientRect().height)),
   }));
   note('마이 화면 제목과 하단바 글자가 Mypage', await vp.evaluate(() => document.querySelector('.my-top h1').textContent === 'Mypage' && document.querySelector('.tabbar [data-tab=my]').textContent.trim() === 'Mypage'));
   note('마이: 전체 화면으로 열리고 하단바 마이가 굵다', my.shown && my.tabOn, JSON.stringify([my.shown, my.tabOn]));

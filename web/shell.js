@@ -307,6 +307,7 @@
     else if (k === 'about') aboutDialog.showModal();
     else if (k === 'qa') toggleQa(true);
     else if (k === 'pw') openPwSheet();
+    else if (k === 'stats') window.openStats && window.openStats();
   });
   { // 위시리스트 맨 위에서 아래로 끌면 닫힌다(끄는 만큼 따라 내려옴)
     const cv = $('cartView'); let y0 = null, dy = 0;

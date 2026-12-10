@@ -36,18 +36,22 @@ const tables = {
   brands, folders: [{ id: 1, name: '내 폴더', share_id: 'abc123', user_id: UID }],
   user_brands: brands.map((b) => ({ folder_id: 1, brand_id: b.id })), product_group: products, qna_posts: [],
 };
+const OWNER = 'a102da6a-612b-40b1-9908-acd5225ea19b'; // #27 운영자 화면 시험용(이 번호는 비밀이 아니라 web/visits.js 에도 있다)
+const STATS = { live: 3, live_members: 1, today: 12, today_members: 4, today_views: 30, week: 58, days: ['12.04', '12.05', '12.06', '12.07', '12.08', '12.09', '12.10'].map((d, i) => ({ d, n: [3, 5, 0, 9, 7, 14, 12][i] })), devices: { mobile: 40, pc: 18 }, refs: [{ k: '직접 입력·앱', n: 30 }, { k: 'instagram.com', n: 20 }], brands: [{ k: '온결', n: 9 }], users_total: 7, users_week: 2, recent_users: [{ e: 'ab***@gmail.com', at: '2026-12-09T03:00:00Z' }] };
 const user = { id: UID, email: 'tester@example.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-11-01T00:00:00Z' };
 const session = { access_token: 'x.' + Buffer.from(JSON.stringify({ sub: UID, exp: 4102444800 })).toString('base64url') + '.y', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user };
 
-async function open(browser, { login, width = 390, height = 844 }) {
+async function open(browser, { login, width = 390, height = 844, uid = UID }) {
+  const me = { ...user, id: uid }, sess = { ...session, user: me };
   const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', locale: 'ko-KR' });
   const calls = [];
   await ctx.route(/supabase\.co/, (route) => {
     const r = route.request();
     const u = new URL(r.url());
-    calls.push({ method: r.method(), path: u.pathname, query: decodeURIComponent(u.search), prefer: r.headers()['prefer'] || '' });
-    if (u.pathname.startsWith('/auth/')) return route.fulfill({ json: user });
+    calls.push({ method: r.method(), path: u.pathname, query: decodeURIComponent(u.search), prefer: r.headers()['prefer'] || '', body: r.postData() || '' });
+    if (u.pathname.startsWith('/auth/')) return route.fulfill({ json: me });
     if (u.pathname.startsWith('/functions/')) return route.fulfill({ json: { id: 999, status: 'active' } });
+    if (u.pathname === '/rest/v1/rpc/sf_owner_stats') return route.fulfill({ json: STATS, headers: { 'access-control-allow-origin': '*' } });
     if (u.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ json: null });
     const rows = tables[u.pathname.replace('/rest/v1/', '')] || [];
     const single = /vnd\.pgrst\.object/.test(r.headers()['accept'] || '');
@@ -55,7 +59,7 @@ async function open(browser, { login, width = 390, height = 844 }) {
     return route.fulfill({ status: 200, headers: { 'content-type': 'application/json', 'content-range': `0-${Math.max(0, rows.length - 1)}/${rows.length}`, 'access-control-allow-origin': '*', 'access-control-expose-headers': 'content-range' }, body: JSON.stringify(body) });
   });
   await ctx.route(/img\.test|shop\.test/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="4"><rect width="3" height="4" fill="#bbb"/></svg>' }));
-  if (login) await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), ['sb-' + REF + '-auth-token', JSON.stringify(session)]);
+  if (login) await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), ['sb-' + REF + '-auth-token', JSON.stringify(sess)]);
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000); // 못 찾으면 오래 기다리지 않고 실패로 센다
   const errors = [];
@@ -160,6 +164,35 @@ const browser = await chromium.launch();
     return p.url().startsWith(BASE) && p.evaluate(() => document.getElementById('myView').hidden);
   });
   await check('PC: 화면 오류 없음', async () => s.errors.length === 0 || (console.log(s.errors), false));
+  await s.ctx.close();
+}
+
+// 4) 방문 통계(#27, 2026-12-10): 일반 회원은 방문이 기록되고 통계 메뉴는 안 보임, 운영자는 기록 안 되고 통계 창이 열림
+{
+  const s = await open(browser, { login: true });
+  const p = s.page;
+  await check('방문 기록: 일반 회원이 들어오면 방문 1건을 보낸다(브라우저 번호·기기 포함)', async () => s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track' && /"p_kind":"visit"/.test(c.body) && /"p_sid":"[^"]{8,}"/.test(c.body) && /"p_device":"mobile"/.test(c.body)));
+  await check('방문 기록: 상품을 누르면 그 브랜드를 보낸다', async () => {
+    await p.evaluate(() => { const a = document.querySelector('a.card'); a.addEventListener('click', (e) => e.preventDefault(), { once: true }); a.click(); });
+    await p.waitForTimeout(400);
+    return s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track' && /"p_kind":"click"/.test(c.body) && /"p_ref":"(온결|무드랩|소요|헤이든|파인스튜디오)"/.test(c.body));
+  });
+  await check('방문 통계: 일반 회원 Mypage에는 "방문 통계" 메뉴가 없다', async () => p.evaluate(() => document.getElementById('myOwner').hidden));
+  await s.ctx.close();
+}
+{
+  const s = await open(browser, { login: true, uid: OWNER });
+  const p = s.page;
+  await check('방문 통계: 운영자 방문은 기록하지 않는다', async () => !s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track'));
+  await check('방문 통계: 운영자 Mypage → 방문 통계를 누르면 지금 접속·오늘·7일·가입자·7일 그래프가 보인다', async () => {
+    await p.locator('.tabbar [data-tab=my]').click(); await p.waitForTimeout(400);
+    await p.locator('#myOwner [data-my=stats]').click(); await p.waitForTimeout(800);
+    return p.evaluate(() => {
+      const t = document.getElementById('statsBody').textContent.replace(/\s+/g, ' ');
+      return statsDialog.open && /지금 3명 보는 중/.test(t) && /오늘 방문자\s*12/.test(t) && /58/.test(t) && /가입자/.test(t) && document.querySelectorAll('.st-chart .st-col').length === 7 && /ab\*\*\*@gmail\.com/.test(t);
+    });
+  });
+  await check('방문 통계: 화면 오류 없음', async () => s.errors.length === 0 || (console.log(s.errors), false));
   await s.ctx.close();
 }
 
