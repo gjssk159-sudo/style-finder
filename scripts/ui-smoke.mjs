@@ -195,6 +195,12 @@ const browser = await chromium.launch();
   await check('방문 통계: 화면 오류 없음', async () => s.errors.length === 0 || (console.log(s.errors), false));
   await s.ctx.close();
 }
+{
+  // 공모전 제출용 계정(12-10 사용자 요청): 통계 메뉴는 안 보이고, 방문도 기록하지 않는다
+  const s = await open(browser, { login: true, uid: 'd1a8c090-2565-47e9-a660-37c735c06e8b' });
+  await check('방문 통계: 공모전 계정은 메뉴가 안 보이고 방문도 기록하지 않는다', async () => (await s.page.evaluate(() => document.getElementById('myOwner').hidden)) && !s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track'));
+  await s.ctx.close();
+}
 
 await browser.close();
 server.close();

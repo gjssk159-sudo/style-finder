@@ -1,7 +1,8 @@
 // #27 방문 기록(운영자 제외) + 운영자 전용 "방문 통계" 창(30초마다 저절로 새로 고침)
 // 쓰기·읽기는 모두 supabase/visits.sql 의 함수로만 한다. 운영자 판별은 서버가 다시 한다(여기는 메뉴를 보일지만 정함).
 (() => {
-  const OWNERS = ['a102da6a-612b-40b1-9908-acd5225ea19b', '635d59b5-b200-4d4a-9372-753bed57fa80', 'd1a8c090-2565-47e9-a660-37c735c06e8b'];
+  const OWNERS = ['a102da6a-612b-40b1-9908-acd5225ea19b', '635d59b5-b200-4d4a-9372-753bed57fa80']; // 통계 메뉴를 보는 운영자
+  const NO_TRACK = OWNERS.concat('d1a8c090-2565-47e9-a660-37c735c06e8b'); // 기록에서 빼는 계정(+공모전 제출용, 메뉴는 안 보임)
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const noTrack = () => { try { return localStorage.getItem('sf_no_track') === '1'; } catch { return true; } };
@@ -24,7 +25,7 @@
   try { const h = document.referrer ? new URL(document.referrer).hostname : ''; if (h && h !== location.hostname) ref = h.replace(/^www\./, ''); } catch {}
   const ready = typeof sb !== 'undefined' ? sb.auth.getSession().then(({ data }) => data.session?.user || null, () => null) : Promise.resolve(null);
   ready.then((u) => {
-    if (u && OWNERS.includes(u.id)) { try { localStorage.setItem('sf_no_track', '1'); } catch {} return; }
+    if (u && NO_TRACK.includes(u.id)) { try { localStorage.setItem('sf_no_track', '1'); } catch {} return; }
     send('visit', ref);
   });
 
@@ -71,7 +72,7 @@
       <p class="st-live"><span class="st-dot" aria-hidden="true"></span>지금 <b>${n(s.live)}명</b> 보는 중<small>회원 ${n(s.live_members)}명 · 최근 2분</small></p>
       <div class="st-tiles">
         <div><small>오늘 방문자</small><b>${n(s.today)}</b><span>회원 ${n(s.today_members)}명</span></div>
-        <div><small>오늘 화면 열기</small><b>${n(s.today_views)}</b><span>새로고침 포함</span></div>
+        <div><small>오늘 들어온 횟수</small><b>${n(s.today_views)}</b><span>같은 사람 여러 번 포함</span></div>
         <div><small>최근 7일 방문자</small><b>${n(s.week)}</b><span>휴대폰 ${n(dev.mobile)} · PC ${n(dev.pc)}</span></div>
         <div><small>가입자(운영자 제외)</small><b>${n(s.users_total)}</b><span>이번 주 +${n(s.users_week)}</span></div>
       </div>
@@ -81,7 +82,7 @@
       <h3>최근 가입</h3>${s.recent_users && s.recent_users.length
         ? `<ol class="st-list">${s.recent_users.map((u) => `<li><span>${esc(u.e)}</span><b>${day(u.at)}</b></li>`).join('')}</ol>`
         : '<p class="st-empty">아직 가입한 사람이 없습니다.</p>'}
-      <p class="st-foot">30초마다 저절로 새로 고칩니다 · 마지막 ${time(new Date())}<br>운영자 본인 방문은 세지 않습니다. 기록은 12월 10일부터입니다.</p>`;
+      <p class="st-foot">30초마다 저절로 새로 고칩니다 · 마지막 ${time(new Date())}<br>방문자는 같은 사람을 1명으로 셉니다(같은 기기, 또는 같은 계정이면 휴대폰·PC가 달라도 1명). 운영자·공모전 계정은 세지 않습니다. 기록은 12월 10일부터입니다.</p>`;
   }
 
   let timer = null;

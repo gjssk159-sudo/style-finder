@@ -24,12 +24,18 @@ create table if not exists public.visit_live (
 );
 alter table public.visit_live enable row level security;
 
--- 운영자 계정 목록은 여기 한 곳(web/visits.js·app.js·index.html 의 목록과 같게 유지).
--- 12-10: 공모전 제출용 계정(d1a8c090…) 추가(사용자 요청)
+-- 계정 목록은 여기 두 곳만(웹은 web/visits.js 의 OWNERS·NO_TRACK, app.js·index.html 은 NO_TRACK 과 같게).
+-- 통계를 볼 수 있는 운영자(2계정)
 create or replace function public.sf_owner_ids() returns uuid[]
 language sql immutable
 as $$
-  select array['a102da6a-612b-40b1-9908-acd5225ea19b'::uuid, '635d59b5-b200-4d4a-9372-753bed57fa80'::uuid, 'd1a8c090-2565-47e9-a660-37c735c06e8b'::uuid];
+  select array['a102da6a-612b-40b1-9908-acd5225ea19b'::uuid, '635d59b5-b200-4d4a-9372-753bed57fa80'::uuid];
+$$;
+-- 통계에서 빼는 계정 = 운영자 + 공모전 제출용(d1a8c090…, 12-10 사용자 요청: 메뉴는 숨기고 방문·가입 수에도 넣지 않음)
+create or replace function public.sf_excluded_ids() returns uuid[]
+language sql immutable
+as $$
+  select public.sf_owner_ids() || array['d1a8c090-2565-47e9-a660-37c735c06e8b'::uuid];
 $$;
 
 create or replace function public.sf_is_owner() returns boolean
@@ -38,13 +44,19 @@ as $$
   select coalesce(auth.uid() = any(public.sf_owner_ids()), false);
 $$;
 
+create or replace function public.sf_is_excluded() returns boolean
+language sql stable set search_path = public
+as $$
+  select coalesce(auth.uid() = any(public.sf_excluded_ids()), false);
+$$;
+
 -- 방문·클릭 한 건 기록 + 지금 접속 표시
 create or replace function public.sf_track(p_sid text, p_kind text, p_ref text, p_device text) returns void
 language plpgsql security definer set search_path = public
 as $$
 declare dev text := case when p_device in ('mobile', 'pc') then p_device end;
 begin
-  if public.sf_is_owner() then return; end if;
+  if public.sf_is_excluded() then return; end if;
   if p_sid is null or length(p_sid) not between 8 and 64 or p_kind not in ('visit', 'click') then return; end if;
   -- 한 브라우저가 1분에 30건 넘게 보내면 무시(장난 방지)
   if (select count(*) from visit_events where sid = p_sid and at > now() - interval '1 minute') >= 30 then return; end if;
@@ -63,7 +75,7 @@ create or replace function public.sf_ping(p_sid text, p_device text) returns voi
 language plpgsql security definer set search_path = public
 as $$
 begin
-  if public.sf_is_owner() then return; end if;
+  if public.sf_is_excluded() then return; end if;
   if p_sid is null or length(p_sid) not between 8 and 64 then return; end if;
   insert into visit_live (sid, uid, device, seen_at)
     values (p_sid, auth.uid(), case when p_device in ('mobile', 'pc') then p_device end, now())
@@ -79,30 +91,43 @@ declare
   today date := (now() at time zone 'Asia/Seoul')::date;
   t0 timestamptz := (today::timestamp at time zone 'Asia/Seoul');
   w0 timestamptz := ((today - 6)::timestamp at time zone 'Asia/Seoul');
-  owners uuid[] := public.sf_owner_ids();
+  owners uuid[] := public.sf_excluded_ids();
   r jsonb;
 begin
   if not public.sf_is_owner() then raise exception 'forbidden'; end if;
+  -- 사람 세기(12-10): 같은 브라우저는 1명, 한 번이라도 로그인한 브라우저는 그 계정으로 묶어서
+  -- 같은 계정이 휴대폰·PC로 여러 번 들어와도 1명. 빼는 계정의 기록은 처음부터 제외.
+  with ev0 as (
+    select e.at, e.kind, e.ref, e.device, e.uid,
+           coalesce((select max(x.uid::text) from visit_events x where x.sid = e.sid and x.uid is not null), e.sid) as pk
+    from visit_events e
+    where e.at >= w0
+  ), ev as (
+    select * from ev0 where pk <> all(owners::text[])  -- 로그인 전 기록도 그 사람이 빼는 계정이면 같이 뺌
+  ), live as (
+    select coalesce(uid::text, sid) as pk, uid from visit_live
+    where seen_at > now() - interval '2 minutes' and (uid is null or uid <> all(owners))
+  )
   select jsonb_build_object(
     'now', now(),
-    'live', (select count(*) from visit_live where seen_at > now() - interval '2 minutes'),
-    'live_members', (select count(*) from visit_live where seen_at > now() - interval '2 minutes' and uid is not null),
-    'today', (select count(distinct sid) from visit_events where at >= t0),
-    'today_members', (select count(distinct uid) from visit_events where at >= t0 and uid is not null),
-    'today_views', (select count(*) from visit_events where kind = 'visit' and at >= t0),
-    'week', (select count(distinct sid) from visit_events where at >= w0),
+    'live', (select count(distinct pk) from live),
+    'live_members', (select count(distinct uid) from live),
+    'today', (select count(distinct pk) from ev where at >= t0),
+    'today_members', (select count(distinct uid) from ev where at >= t0),
+    'today_views', (select count(*) from ev where kind = 'visit' and at >= t0),
+    'week', (select count(distinct pk) from ev),
     'days', (select jsonb_agg(jsonb_build_object('d', to_char(d.day, 'MM.DD'), 'n', coalesce(v.n, 0)) order by d.day)
              from (select (today - g) as day from generate_series(0, 6) g) d
-             left join (select (at at time zone 'Asia/Seoul')::date as day, count(distinct sid) as n
-                        from visit_events where at >= w0 group by 1) v on v.day = d.day),
+             left join (select (at at time zone 'Asia/Seoul')::date as day, count(distinct pk) as n
+                        from ev group by 1) v on v.day = d.day),
     'devices', (select coalesce(jsonb_object_agg(coalesce(device, '?'), n), '{}'::jsonb)
-                from (select device, count(distinct sid) as n from visit_events where at >= w0 group by 1) x),
+                from (select device, count(distinct pk) as n from ev group by 1) x),
     'refs', (select coalesce(jsonb_agg(jsonb_build_object('k', k, 'n', n) order by n desc), '[]'::jsonb)
-             from (select coalesce(nullif(ref, ''), '직접 입력·앱') as k, count(distinct sid) as n
-                   from visit_events where kind = 'visit' and at >= w0 group by 1 order by 2 desc limit 5) x),
+             from (select coalesce(nullif(ref, ''), '직접 입력·앱') as k, count(distinct pk) as n
+                   from ev where kind = 'visit' group by 1 order by 2 desc limit 5) x),
     'brands', (select coalesce(jsonb_agg(jsonb_build_object('k', k, 'n', n) order by n desc), '[]'::jsonb)
-               from (select ref as k, count(*) as n from visit_events
-                     where kind = 'click' and at >= w0 and ref is not null group by 1 order by 2 desc limit 5) x),
+               from (select ref as k, count(*) as n from ev
+                     where kind = 'click' and ref is not null group by 1 order by 2 desc limit 5) x),
     'users_total', (select count(*) from auth.users where id <> all(owners)),
     'users_week', (select count(*) from auth.users where id <> all(owners) and created_at >= w0),
     'recent_users', (select coalesce(jsonb_agg(jsonb_build_object('e', e, 'at', c) order by c desc), '[]'::jsonb)
