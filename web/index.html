@@ -714,6 +714,10 @@
   .ai-card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 700; letter-spacing: -.01em; text-transform: none; }
   .ai-drop { border: 1.8px dashed #cfd3d1; border-radius: 18px; height: 138px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--sub); font-size: 13px; background: #fafafa; }
   .ai-drop b { color: var(--ink); font-size: 14px; }
+  .vf-drop-wrap { position: relative; }
+  .vf-clear { position: absolute; top: 4px; right: 4px; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; display: grid; place-items: center; cursor: pointer; letter-spacing: 0; } /* 사진 지우기(12-10 사용자 요청) — 누르는 칸 44px, 보이는 원 32px */
+  .vf-clear[hidden] { display: none; }
+  .vf-clear svg { box-sizing: content-box; width: 16px; height: 16px; padding: 8px; border-radius: 50%; background: var(--ink); fill: none; stroke: var(--paper); stroke-width: 2.2; stroke-linecap: round; }
   label.ai-drop { position: relative; cursor: pointer; overflow: hidden; }
   label.ai-drop.busy { pointer-events: none; opacity: .75; }
   #vfPreview { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: var(--paper); }
@@ -1412,7 +1416,7 @@ html.intro-on, html.intro-on body { overflow: hidden; }
   <div class="ai-top"><p class="logo" onclick="resetAll()" aria-label="My Select Shop"><span class="logo-mark"></span>MY SELECT SHOP</p><button type="button" class="ai-back" id="aiBack">돌아가기</button></div>
   <div class="ai-hero"><div class="ai-mosaic" id="aiMosaic" aria-hidden="true"></div><small>AI FINDER</small><h1>내 폴더 상품 중에서<br>닮은 옷을 찾아 드립니다</h1><p>사진을 올리거나, 원하는 옷을 글로 적어 보십시오.</p></div>
   <div class="ai-card"><h2>비슷한 옷 찾기</h2>
-    <label class="ai-drop" id="vfDrop"><input type="file" id="vfFile" accept="image/*" hidden><img id="vfPreview" alt="올린 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>사진 올리기</b>캡처나 촬영한 옷 사진 한 장</label>
+    <div class="vf-drop-wrap"><label class="ai-drop" id="vfDrop"><input type="file" id="vfFile" accept="image/*" hidden><img id="vfPreview" alt="올린 사진" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><b>사진 올리기</b>캡처나 촬영한 옷 사진 한 장</label><button type="button" class="vf-clear" id="vfClear" aria-label="올린 사진 지우기" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="vf-or" aria-hidden="true">또는 글로 설명하기</div>
     <form class="vf-text" id="vfTextForm" role="search"><input type="text" id="vfText" maxlength="80" enterkeyhint="search" autocomplete="off" placeholder="예: 반집업 형태의 검정색 후드" aria-label="찾을 옷 설명"><button type="submit">찾기</button></form>
     <p class="vf-state" id="vfState" role="status" aria-live="polite" hidden></p>

@@ -599,6 +599,13 @@ await p.evaluate(() => hideAiView());
   const q = v.calls.slice(n).find((c) => c.path.endsWith('/product_group') && /id=in\.\(1001,1000\)/.test(c.query));
   note('사진으로 찾기: 검색 함수를 부르고, 결과 상품(닮은 순)만 목록에 "사진으로 찾은 상품"으로 보여 준다', !!rpc && !r.ai && /사진으로 찾은 상품/.test(r.tag) && !!q, JSON.stringify([!!rpc, r, !!q]));
   note('사진으로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
+  // 12-10 사용자 요청: 올린 사진을 지우는 버튼
+  await v.page.evaluate(() => document.querySelector('[data-hero=ai]').click()); await v.page.waitForTimeout(500);
+  const before = await v.page.evaluate(() => ({ pv: !document.getElementById('vfPreview').hidden, x: !document.getElementById('vfClear').hidden }));
+  const xBox = await v.page.evaluate(() => { const r = document.getElementById('vfClear').getBoundingClientRect(); return Math.min(r.width, r.height); });
+  await v.page.locator('#vfClear').click(); await v.page.waitForTimeout(300);
+  const after = await v.page.evaluate(() => ({ pv: !document.getElementById('vfPreview').hidden, x: !document.getElementById('vfClear').hidden, picker: !!document.querySelector('#vfDrop input[type=file]') }));
+  note('사진 지우기: 올린 사진 위에 × 버튼(누르는 칸 44px)이 있고 누르면 사진이 사라져 처음 상태로', before.pv && before.x && xBox >= 44 && !after.pv && !after.x && after.picker, JSON.stringify([before, after, xBox]));
   // 글로 찾기: 한국어 옷 낱말을 영어로 바꿔 같은 검색 함수를 부른다. 못 알아들으면 예시를 안내하고 검색하지 않는다.
   const en = await v.page.evaluate(() => ['반집업 형태의 검정색 후드', '후드 달린 카키 롱코트', '로고 없는 회색 맨투맨', '베이지 니트', 'ㅋㅋ'].map(window.vfindToEnglish));
   note('글로 찾기: 자세한 설명을 색·모양·옷·디테일 순 영어로(후드 달린 코트=디테일, "없는"은 뺌, 소재만 말하면 옷으로)', JSON.stringify(en) === JSON.stringify(['a photo of a black half-zip hoodie', 'a photo of a khaki long coat with hood', 'a photo of a gray sweatshirt', 'a photo of a beige knit sweater', '']), JSON.stringify(en));

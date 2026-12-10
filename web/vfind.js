@@ -266,8 +266,11 @@
 
   function onPick(file) {
     if (!file || !canSearch()) return;
-    $('vfPreview').src = URL.createObjectURL(file);
-    $('vfPreview').hidden = false;
+    const pv = $('vfPreview');
+    if (pv.src.startsWith('blob:')) URL.revokeObjectURL(pv.src);
+    pv.src = URL.createObjectURL(file);
+    pv.hidden = false;
+    $('vfClear').hidden = false;
     const run = window.__vfindStub || embed; // 화면 검사에서는 모델 대신 가짜 계산
     search((p) => run(file, p), '사진으로 찾은 상품', 23);
   }
@@ -284,6 +287,15 @@
 
   document.addEventListener('change', (e) => {
     if (e.target && e.target.id === 'vfFile') { onPick(e.target.files && e.target.files[0]); e.target.value = ''; }
+  });
+  // 올린 사진 지우기(12-10 사용자 요청): 미리보기와 안내 글을 비우고 처음 상태로
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest || !e.target.closest('#vfClear')) return;
+    const pv = $('vfPreview');
+    if (pv.src.startsWith('blob:')) URL.revokeObjectURL(pv.src);
+    pv.removeAttribute('src'); pv.hidden = true;
+    $('vfClear').hidden = true;
+    setState('');
   });
   document.addEventListener('submit', (e) => {
     if (e.target && e.target.id === 'vfTextForm') { e.preventDefault(); const q = $('vfText'); q.blur(); onText(q.value); }
