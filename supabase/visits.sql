@@ -95,7 +95,7 @@ declare
   r jsonb;
 begin
   if not public.sf_is_owner() then raise exception 'forbidden'; end if;
-  -- 사람 세기(12-10): 같은 브라우저는 1명, 한 번이라도 로그인한 브라우저는 그 계정으로 묶어서
+  -- 사람 세기(12-10, 사용자 요청: 모든 숫자는 1명당 한 번): 같은 브라우저는 1명, 한 번이라도 로그인한 브라우저는 그 계정으로 묶어서
   -- 같은 계정이 휴대폰·PC로 여러 번 들어와도 1명. 빼는 계정의 기록은 처음부터 제외.
   with ev0 as (
     select e.at, e.kind, e.ref, e.device, e.uid,
@@ -114,19 +114,18 @@ begin
     'live_members', (select count(distinct uid) from live),
     'today', (select count(distinct pk) from ev where at >= t0),
     'today_members', (select count(distinct uid) from ev where at >= t0),
-    'today_views', (select count(*) from ev where kind = 'visit' and at >= t0),
     'week', (select count(distinct pk) from ev),
     'days', (select jsonb_agg(jsonb_build_object('d', to_char(d.day, 'MM.DD'), 'n', coalesce(v.n, 0)) order by d.day)
              from (select (today - g) as day from generate_series(0, 6) g) d
              left join (select (at at time zone 'Asia/Seoul')::date as day, count(distinct pk) as n
                         from ev group by 1) v on v.day = d.day),
+    -- 기기: 한 사람은 마지막으로 쓴 기기 하나로만(휴대폰·PC 둘 다 써도 1명)
     'devices', (select coalesce(jsonb_object_agg(coalesce(device, '?'), n), '{}'::jsonb)
-                from (select device, count(distinct pk) as n from ev group by 1) x),
-    'refs', (select coalesce(jsonb_agg(jsonb_build_object('k', k, 'n', n) order by n desc), '[]'::jsonb)
-             from (select coalesce(nullif(ref, ''), '직접 입력·앱') as k, count(distinct pk) as n
-                   from ev where kind = 'visit' group by 1 order by 2 desc limit 5) x),
+                from (select device, count(*) as n
+                      from (select distinct on (pk) pk, device from ev order by pk, at desc) p group by 1) x),
+    -- 브랜드: 그 브랜드 상품을 누른 사람 수(같은 사람이 여러 번 눌러도 1명)
     'brands', (select coalesce(jsonb_agg(jsonb_build_object('k', k, 'n', n) order by n desc), '[]'::jsonb)
-               from (select ref as k, count(*) as n from ev
+               from (select ref as k, count(distinct pk) as n from ev
                      where kind = 'click' and ref is not null group by 1 order by 2 desc limit 5) x),
     'users_total', (select count(*) from auth.users where id <> all(owners)),
     'users_week', (select count(*) from auth.users where id <> all(owners) and created_at >= w0),

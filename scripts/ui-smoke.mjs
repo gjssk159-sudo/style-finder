@@ -41,9 +41,10 @@ const STATS = { live: 3, live_members: 1, today: 12, today_members: 4, today_vie
 const user = { id: UID, email: 'tester@example.com', aud: 'authenticated', role: 'authenticated', app_metadata: {}, user_metadata: {}, created_at: '2026-11-01T00:00:00Z' };
 const session = { access_token: 'x.' + Buffer.from(JSON.stringify({ sub: UID, exp: 4102444800 })).toString('base64url') + '.y', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, user };
 
-async function open(browser, { login, width = 390, height = 844, uid = UID }) {
+async function open(browser, { login, width = 390, height = 844, uid = UID, bot = false }) {
   const me = { ...user, id: uid }, sess = { ...session, user: me };
-  const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', locale: 'ko-KR' });
+  const ua = bot ? undefined : 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36'; // 사람 브라우저처럼(HeadlessChrome 이름이면 방문을 안 셈)
+  const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: 'block', locale: 'ko-KR', userAgent: ua });
   const calls = [];
   await ctx.route(/supabase\.co/, (route) => {
     const r = route.request();
@@ -60,6 +61,8 @@ async function open(browser, { login, width = 390, height = 844, uid = UID }) {
   });
   await ctx.route(/img\.test|shop\.test/, (route) => route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="3" height="4"><rect width="3" height="4" fill="#bbb"/></svg>' }));
   if (login) await ctx.addInitScript(([k, v]) => localStorage.setItem(k, v), ['sb-' + REF + '-auth-token', JSON.stringify(sess)]);
+  // 자동 시험 브라우저는 navigator.webdriver 가 켜져 있어 방문 기록이 막힌다(#27 점검 프로그램 거르기) → 사람처럼 보이게 끈다
+  if (!bot) await ctx.addInitScript(() => Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }));
   const page = await ctx.newPage();
   page.setDefaultTimeout(5000); // 못 찾으면 오래 기다리지 않고 실패로 센다
   const errors = [];
@@ -171,12 +174,25 @@ const browser = await chromium.launch();
 {
   const s = await open(browser, { login: true });
   const p = s.page;
-  await check('방문 기록: 일반 회원이 들어오면 방문 1건을 보낸다(브라우저 번호·기기 포함)', async () => s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track' && /"p_kind":"visit"/.test(c.body) && /"p_sid":"[^"]{8,}"/.test(c.body) && /"p_device":"mobile"/.test(c.body)));
+  await p.waitForTimeout(1500); // 방문은 화면을 3초 넘게 볼 때 보낸다
+  await check('방문 기록: 일반 회원이 화면을 3초 넘게 보면 방문 1건을 보낸다(브라우저 번호·기기 포함)', async () => s.calls.filter((c) => c.path === '/rest/v1/rpc/sf_track').length === 1 && s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track' && /"p_kind":"visit"/.test(c.body) && /"p_sid":"[^"]{8,}"/.test(c.body) && /"p_device":"mobile"/.test(c.body)));
   await check('방문 기록: 상품을 누르면 그 브랜드를 보낸다', async () => {
     await p.evaluate(() => { const a = document.querySelector('a.card'); a.addEventListener('click', (e) => e.preventDefault(), { once: true }); a.click(); });
     await p.waitForTimeout(400);
     return s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track' && /"p_kind":"click"/.test(c.body) && /"p_ref":"(온결|무드랩|소요|헤이든|파인스튜디오)"/.test(c.body));
   });
+  await s.ctx.close();
+}
+{
+  // 12-10 진단: 배포 때마다 점검 프로그램(자동 브라우저)이 열어 방문이 찍혔다 → 자동 브라우저는 세지 않는다
+  const s = await open(browser, { login: true, bot: true });
+  await s.page.waitForTimeout(2000);
+  await check('방문 기록: 자동 점검 프로그램(webdriver)은 방문으로 세지 않는다', async () => !s.calls.some((c) => c.path === '/rest/v1/rpc/sf_track'));
+  await s.ctx.close();
+}
+{
+  const s = await open(browser, { login: true });
+  const p = s.page;
   await check('방문 통계: 일반 회원 Mypage에는 "방문 통계" 메뉴가 없다', async () => p.evaluate(() => document.getElementById('myOwner').hidden));
   await s.ctx.close();
 }

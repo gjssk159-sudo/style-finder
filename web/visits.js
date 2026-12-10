@@ -15,29 +15,35 @@
   })();
   const device = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) || matchMedia('(max-width: 700px)').matches ? 'mobile' : 'pc';
   const rpc = (name, args) => (typeof sb !== 'undefined' ? sb.rpc(name, args) : Promise.reject(new Error('no client')));
+  // 사람이 아닌 방문은 세지 않는다(12-10 진단: 배포할 때마다 Vercel 점검 프로그램이 2번씩 열어 방문 6건이 찍힘)
+  const isBot = navigator.webdriver === true || /HeadlessChrome|bot|crawl|spider|slurp|Lighthouse|PageSpeed|vercel|screenshot|preview/i.test(navigator.userAgent);
+  let visited = false;
   const send = (kind, ref) => {
-    if (!sid || noTrack()) return;
+    if (!sid || isBot || noTrack()) return;
     rpc('sf_track', { p_sid: sid, p_kind: kind, p_ref: ref || null, p_device: device }).then(() => {}, () => {});
   };
 
-    // 1) 방문 한 번 — 로그인 정보를 확인한 뒤에 보낸다(운영자면 이 기기를 "기록 안 함"으로 표시하고 보내지 않음)
-  let ref = '';
-  try { const h = document.referrer ? new URL(document.referrer).hostname : ''; if (h && h !== location.hostname) ref = h.replace(/^www\./, ''); } catch {}
+  // 1) 방문 한 번 — 로그인 정보를 확인하고, 화면을 3초 이상 실제로 보고 있을 때만 보낸다
+  //    (운영자·공모전 계정이면 이 기기를 "기록 안 함"으로 표시하고 보내지 않음. 잠깐 열었다 닫는 점검 프로그램은 3초를 못 넘김)
+  const seen = () => new Promise((res) => {
+    const go = () => setTimeout(() => (document.visibilityState === 'visible' ? res() : document.addEventListener('visibilitychange', go, { once: true })), 3000);
+    if (document.visibilityState === 'visible') go(); else document.addEventListener('visibilitychange', go, { once: true });
+  });
   const ready = typeof sb !== 'undefined' ? sb.auth.getSession().then(({ data }) => data.session?.user || null, () => null) : Promise.resolve(null);
   ready.then((u) => {
     if (u && NO_TRACK.includes(u.id)) { try { localStorage.setItem('sf_no_track', '1'); } catch {} return; }
-    send('visit', ref);
+    return seen().then(() => { send('visit', null); visited = !isBot && !noTrack(); });
   });
 
   // 2) 보고 있는 동안 1분마다 "아직 있음"
-  const ping = () => { if (sid && !noTrack() && document.visibilityState === 'visible') rpc('sf_ping', { p_sid: sid, p_device: device }).then(() => {}, () => {}); };
+  const ping = () => { if (visited && sid && !noTrack() && document.visibilityState === 'visible') rpc('sf_ping', { p_sid: sid, p_device: device }).then(() => {}, () => {}); };
   setInterval(ping, 60000);
   document.addEventListener('visibilitychange', ping);
 
   // 3) 상품을 눌러 쇼핑몰로 갈 때 그 브랜드
   document.addEventListener('click', (e) => {
     const a = e.target.closest && e.target.closest('a.card');
-    if (a) send('click', a.querySelector('.brand')?.textContent.trim());
+    if (a && visited) send('click', a.querySelector('.brand')?.textContent.trim());
   }, true);
 
   // ---- 운영자 전용 창 ----
@@ -52,7 +58,7 @@
   const time = (d) => d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
   const day = (s) => { const d = new Date(s); return `${d.getMonth() + 1}.${d.getDate()}`; };
   const list = (rows, empty) => rows && rows.length
-    ? `<ol class="st-list">${rows.map((r) => `<li><span>${esc(r.k)}</span><b>${n(r.n)}</b></li>`).join('')}</ol>`
+    ? `<ol class="st-list">${rows.map((r) => `<li><span>${esc(r.k)}</span><b>${n(r.n)}명</b></li>`).join('')}</ol>`
     : `<p class="st-empty">${empty}</p>`;
 
   function chart(days) {
@@ -72,17 +78,15 @@
       <p class="st-live"><span class="st-dot" aria-hidden="true"></span>지금 <b>${n(s.live)}명</b> 보는 중<small>회원 ${n(s.live_members)}명 · 최근 2분</small></p>
       <div class="st-tiles">
         <div><small>오늘 방문자</small><b>${n(s.today)}</b><span>회원 ${n(s.today_members)}명</span></div>
-        <div><small>오늘 들어온 횟수</small><b>${n(s.today_views)}</b><span>같은 사람 여러 번 포함</span></div>
         <div><small>최근 7일 방문자</small><b>${n(s.week)}</b><span>휴대폰 ${n(dev.mobile)} · PC ${n(dev.pc)}</span></div>
-        <div><small>가입자(운영자 제외)</small><b>${n(s.users_total)}</b><span>이번 주 +${n(s.users_week)}</span></div>
+        <div class="st-wide"><small>가입자(운영자 제외)</small><b>${n(s.users_total)}</b><span>이번 주 +${n(s.users_week)}</span></div>
       </div>
       <h3>최근 7일 방문자</h3>${chart(s.days || [])}
-      <h3>들어온 곳 (7일)</h3>${list(s.refs, '아직 기록이 없습니다.')}
       <h3>많이 누른 브랜드 (7일)</h3>${list(s.brands, '아직 상품을 누른 기록이 없습니다.')}
       <h3>최근 가입</h3>${s.recent_users && s.recent_users.length
         ? `<ol class="st-list">${s.recent_users.map((u) => `<li><span>${esc(u.e)}</span><b>${day(u.at)}</b></li>`).join('')}</ol>`
         : '<p class="st-empty">아직 가입한 사람이 없습니다.</p>'}
-      <p class="st-foot">30초마다 저절로 새로 고칩니다 · 마지막 ${time(new Date())}<br>방문자는 같은 사람을 1명으로 셉니다(같은 기기, 또는 같은 계정이면 휴대폰·PC가 달라도 1명). 운영자·공모전 계정은 세지 않습니다. 기록은 12월 10일부터입니다.</p>`;
+      <p class="st-foot">30초마다 저절로 새로 고칩니다 · 마지막 ${time(new Date())}<br>모든 숫자는 한 사람을 한 번만 셉니다(같은 기기, 또는 같은 계정이면 휴대폰·PC가 달라도 1명). 운영자·공모전 계정과 자동 점검 프로그램은 세지 않습니다.</p>`;
   }
 
   let timer = null;
