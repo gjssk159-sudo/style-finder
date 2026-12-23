@@ -53,10 +53,10 @@ async function open(browser, { login, width = 390, height = 844, demoRank = fals
   await ctx.route(/supabase\.co/, (route) => {
     const r = route.request();
     const u = new URL(r.url());
-    calls.push({ method: r.method(), path: u.pathname, query: decodeURIComponent(u.search) });
+    calls.push({ method: r.method(), path: u.pathname, query: decodeURIComponent(u.search), body: r.postData() });
     if (u.pathname.startsWith('/auth/')) return route.fulfill({ json: user });
     if (u.pathname.startsWith('/functions/')) return route.fulfill({ json: { id: 999, status: 'active' } });
-    if (u.pathname.endsWith('/rpc/match_products')) return route.fulfill({ json: [{ id: 1001, similarity: 0.93 }, { id: 1000, similarity: 0.88 }] }); // #25 사진으로 찾기
+    if (u.pathname.endsWith('/rpc/match_products_v2')) return route.fulfill({ json: [{ id: 1001, similarity: 0.88, categories: ['jacket'], colors: ['grey'] }, { id: 1000, similarity: 0.87, categories: ['coat'], colors: ['black'] }, { id: 1002, similarity: 0.70, categories: ['coat'], colors: ['black'] }] }); // #25 사진으로 찾기(1002는 1등보다 많이 낮아 빠져야 함)
     if (u.pathname.startsWith('/rest/v1/rpc/')) return route.fulfill({ json: null });
     const rows = tables[u.pathname.replace('/rest/v1/', '')] || [];
     const single = /vnd\.pgrst\.object/.test(r.headers()['accept'] || '');
@@ -580,7 +580,7 @@ await p.evaluate(() => hideAiView());
   note('볼캡(캡/야구모자) 칩을 누르면 cap만 찾는다(비니·버킷햇 제외)', q.length > 0 && q.every((x) => /\{?cap\}?$/.test(x) && !/beanie/.test(x)), JSON.stringify(q));
   await v.ctx.close();
 }
-// #25 사진으로 비슷한 옷 찾기: 사진을 고르면(가짜 계산) 내 폴더 브랜드로 match_products 를 묻고, 결과를 "사진으로 찾은 상품"으로 보여 준다
+// #25 사진으로 비슷한 옷 찾기(12-23 개선): 사진 → 네모로 부분 고르기 → 옷 종류 고르기 → match_products_v2(종류로 거름) → 닮은 것만 보여 준다
 {
   const v = await open(browser, { login: true });
   await v.page.waitForTimeout(1200);
@@ -591,43 +591,47 @@ await p.evaluate(() => hideAiView());
   note('AI 화면 머리: 내 폴더 상품 사진 격자(16장)가 깔리고 천천히 흐른다, 예전 녹색 칸 없음', mos.imgs === 16 && mos.anim === 'aiDrift' && !mos.green && mos.tag === 'AI FINDER', JSON.stringify(mos));
   const drop = await v.page.evaluate(() => ({ input: !!document.querySelector('#vfDrop input[type=file][accept="image/*"]'), soon: /준비 중/.test(document.getElementById('aiView').textContent), fitting: /가상 피팅/.test(document.body.textContent) }));
   note('AI 화면: 사진 올리기 칸이 진짜 파일 선택이고 "준비 중"·가상 피팅 문구 없음', drop.input && !drop.soon && !drop.fitting, JSON.stringify(drop));
+  // 정사각 회색 시험 사진(64px)
+  const png = await v.page.evaluate(() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#9b9b9b'; g.fillRect(0, 0, 64, 64); return c.toDataURL('image/png').split(',')[1]; });
   const n = v.calls.length;
-  await v.page.setInputFiles('#vfFile', { name: 'q.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64') });
+  await v.page.setInputFiles('#vfFile', { name: 'q.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await v.page.waitForTimeout(800);
+  const st1 = await v.page.evaluate(() => ({ stage: !document.getElementById('vfStage').hidden, drop: !document.getElementById('vfDrop').hidden, go: document.getElementById('vfGo').disabled, kinds: [...document.querySelectorAll('#vfKinds [data-kind]')].map((b) => b.textContent).join('/'), state: document.getElementById('vfState').textContent, text: !!document.getElementById('vfText') }));
+  const early = v.calls.slice(n).some((c) => c.path.includes('/rpc/match_products'));
+  note('사진을 올리면 바로 찾지 않고, 네모·옷 종류 8가지를 보여 주며 종류를 고르기 전엔 찾기 버튼이 꺼져 있다(글로 찾기 칸 없음)', st1.stage && !st1.drop && st1.go && st1.kinds === '아우터/상의/하의/원피스·치마/신발/가방/모자/소품' && /종류를 골라/.test(st1.state) && !st1.text && !early, JSON.stringify([st1, early]));
+  // 네모: 처음엔 사진 거의 전체, 오른쪽 아래 모서리를 끌면 작아지고, 안쪽을 끌면 옮겨진다
+  const bx = () => v.page.evaluate(() => { const r = document.getElementById('vfBox').getBoundingClientRect(); return { x: Math.round(r.x), y: Math.round(r.y), w: Math.round(r.width), h: Math.round(r.height) }; });
+  const b0 = await bx();
+  const se = await v.page.locator('#vfBox [data-h=se]').boundingBox();
+  await v.page.mouse.move(se.x + 22, se.y + 22); await v.page.mouse.down(); await v.page.mouse.move(se.x - 80, se.y - 60, { steps: 5 }); await v.page.mouse.up();
+  const b1 = await bx();
+  await v.page.mouse.move(b1.x + b1.w / 2, b1.y + b1.h / 2); await v.page.mouse.down(); await v.page.mouse.move(b1.x + b1.w / 2 + 30, b1.y + b1.h / 2 + 20, { steps: 5 }); await v.page.mouse.up();
+  const b2 = await bx();
+  note('네모: 모서리를 끌면 크기가 바뀌고, 안쪽을 끌면 옮겨진다', b0.w > 200 && b1.w < b0.w - 60 && b1.h < b0.h - 40 && b2.x > b1.x + 20 && b2.w === b1.w, JSON.stringify([b0, b1, b2]));
+  const kb = await v.page.evaluate(() => Math.min(...[...document.querySelectorAll('#vfKinds [data-kind], #vfGo, #vfClear')].map((b) => b.getBoundingClientRect().height)));
+  note('옷 종류·찾기·지우기 버튼 높이 44px 이상', kb >= 44, String(kb));
+  await v.page.locator('#vfKinds [data-kind=outer]').click();
+  const st2 = await v.page.evaluate(() => ({ go: document.getElementById('vfGo').disabled, on: document.querySelector('#vfKinds [aria-checked=true]')?.dataset.kind }));
+  await v.page.locator('#vfGo').click();
   await v.page.waitForTimeout(2000);
-  const rpc = v.calls.slice(n).find((c) => c.path.endsWith('/rpc/match_products') && c.method === 'POST');
+  const rpc = v.calls.slice(n).find((c) => c.path.endsWith('/rpc/match_products_v2') && c.method === 'POST');
+  const body = rpc ? JSON.parse(rpc.body || '{}') : {};
   const r = await v.page.evaluate(() => ({ ai: !document.getElementById('aiView').hidden, tag: [...document.querySelectorAll('#meta .mtag')].map((x) => x.textContent).join('/') }));
   const q = v.calls.slice(n).find((c) => c.path.endsWith('/product_group') && /id=in\.\(1001,1000\)/.test(c.query));
-  note('사진으로 찾기: 검색 함수를 부르고, 결과 상품(닮은 순)만 목록에 "사진으로 찾은 상품"으로 보여 준다', !!rpc && !r.ai && /사진으로 찾은 상품/.test(r.tag) && !!q, JSON.stringify([!!rpc, r, !!q]));
+  note('아우터를 고르고 찾기: 아우터 카테고리만 묻고, 1등보다 많이 낮은 것(1002)은 빼고 "사진과 닮은 아우터"로 보여 준다', st2.on === 'outer' && !st2.go && !!rpc && Array.isArray(body.cats) && body.cats.includes('coat') && !body.cats.includes('hoodie') && !r.ai && /사진과 닮은 아우터/.test(r.tag) && !!q, JSON.stringify([st2, !!rpc, body.cats && body.cats.length, r, !!q]));
+  const rk = await v.page.evaluate(() => ({
+    color: [[20, 20, 22], [150, 150, 152], [30, 45, 80], [215, 197, 165]].map(window.vfindMainColor).join(','),
+    bonus: window.vfindRank([{ id: 1, similarity: 0.80, colors: ['red'] }, { id: 2, similarity: 0.79, colors: ['charcoal'] }], 'black').join(','),
+    none: window.vfindRank([{ id: 1, similarity: 0.40, colors: [] }], null).length,
+  }));
+  note('색 맞추기: 사진 색을 사이트 색으로(검정·회색·네이비·베이지), 같은 색 계열이면 살짝 앞으로, 1등도 낮으면 결과 없음', rk.color === 'black,grey,navy,beige' && rk.bonus === '2,1' && rk.none === 0, JSON.stringify(rk));
   note('사진으로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
   // 12-10 사용자 요청: 올린 사진을 지우는 버튼
   await v.page.evaluate(() => document.querySelector('[data-hero=ai]').click()); await v.page.waitForTimeout(500);
-  const before = await v.page.evaluate(() => ({ pv: !document.getElementById('vfPreview').hidden, x: !document.getElementById('vfClear').hidden }));
-  const xBox = await v.page.evaluate(() => { const r = document.getElementById('vfClear').getBoundingClientRect(); return Math.min(r.width, r.height); });
+  const before = await v.page.evaluate(() => ({ stage: !document.getElementById('vfStage').hidden, kind: !!document.querySelector('#vfKinds [aria-checked=true]') }));
   await v.page.locator('#vfClear').click(); await v.page.waitForTimeout(300);
-  const after = await v.page.evaluate(() => ({ pv: !document.getElementById('vfPreview').hidden, x: !document.getElementById('vfClear').hidden, picker: !!document.querySelector('#vfDrop input[type=file]') }));
-  note('사진 지우기: 올린 사진 위에 × 버튼(누르는 칸 44px)이 있고 누르면 사진이 사라져 처음 상태로', before.pv && before.x && xBox >= 44 && !after.pv && !after.x && after.picker, JSON.stringify([before, after, xBox]));
-  // 글로 찾기: 한국어 옷 낱말을 영어로 바꿔 같은 검색 함수를 부른다. 못 알아들으면 예시를 안내하고 검색하지 않는다.
-  const en = await v.page.evaluate(() => ['반집업 형태의 검정색 후드', '후드 달린 카키 롱코트', '로고 없는 회색 맨투맨', '베이지 니트', 'ㅋㅋ'].map(window.vfindToEnglish));
-  note('글로 찾기: 자세한 설명을 색·모양·옷·디테일 순 영어로(후드 달린 코트=디테일, "없는"은 뺌, 소재만 말하면 옷으로)', JSON.stringify(en) === JSON.stringify(['a photo of a black half-zip hoodie', 'a photo of a khaki long coat with hood', 'a photo of a gray sweatshirt', 'a photo of a beige knit sweater', '']), JSON.stringify(en));
-  const ph = await v.page.evaluate(() => document.getElementById('vfText').placeholder);
-  note('글 입력칸 예시: 반집업 형태의 검정색 후드', /반집업 형태의 검정색 후드/.test(ph), ph);
-  await v.page.evaluate(() => { window.__vfindTextStub = async () => Array(512).fill(0).map((_, i) => (i === 1 ? 1 : 0)); document.querySelector('[data-hero=ai]').click(); });
-  await v.page.waitForTimeout(500);
-  const box = await v.page.evaluate(() => { const i = document.getElementById('vfText'); return { font: parseFloat(getComputedStyle(i).fontSize), h: i.getBoundingClientRect().height }; });
-  note('글 입력칸: 글자 16px 이상(확대 방지)·높이 44px 이상', box.font >= 16 && box.h >= 44, JSON.stringify(box));
-  let m = v.calls.length;
-  await v.page.fill('#vfText', 'ㅋㅋ'); await v.page.press('#vfText', 'Enter');
-  await v.page.waitForTimeout(600);
-  const bad = await v.page.evaluate(() => ({ ai: !document.getElementById('aiView').hidden, state: document.getElementById('vfState').textContent }));
-  const badRpc = v.calls.slice(m).some((c) => c.path.endsWith('/rpc/match_products'));
-  note('글로 찾기: 못 알아들은 글은 예시를 안내하고 검색하지 않는다', bad.ai && /알아듣지 못했습니다/.test(bad.state) && !badRpc, JSON.stringify([bad, badRpc]));
-  m = v.calls.length;
-  await v.page.fill('#vfText', '베이지 니트'); await v.page.press('#vfText', 'Enter');
-  await v.page.waitForTimeout(2000);
-  const tr = await v.page.evaluate(() => ({ ai: !document.getElementById('aiView').hidden, tag: [...document.querySelectorAll('#meta .mtag')].map((x) => x.textContent).join('/') }));
-  const trRpc = v.calls.slice(m).find((c) => c.path.endsWith('/rpc/match_products') && c.method === 'POST');
-  note('글로 찾기: 검색 함수를 부르고 결과를 "글로 찾은 상품"으로 보여 준다', !!trRpc && !tr.ai && /"베이지 니트" 글로 찾은 상품/.test(tr.tag), JSON.stringify([!!trRpc, tr]));
-  note('글로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
+  const after = await v.page.evaluate(() => ({ stage: !document.getElementById('vfStage').hidden, drop: !document.getElementById('vfDrop').hidden, kind: !!document.querySelector('#vfKinds [aria-checked=true]'), go: document.getElementById('vfGo').disabled }));
+  note('사진 지우기: × 를 누르면 사진·고른 종류가 사라지고 처음(사진 올리기) 상태로', before.stage && before.kind && !after.stage && after.drop && !after.kind && after.go, JSON.stringify([before, after]));
   await v.ctx.close();
 }
 // #22 페이지 번호: 1~5 번호를 눌러 바로 이동, 지금 페이지가 가운데
