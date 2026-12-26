@@ -619,12 +619,16 @@ await p.evaluate(() => hideAiView());
   const r = await v.page.evaluate(() => ({ ai: !document.getElementById('aiView').hidden, tag: [...document.querySelectorAll('#meta .mtag')].map((x) => x.textContent).join('/') }));
   const q = v.calls.slice(n).find((c) => c.path.endsWith('/product_group') && /id=in\.\(1001,1000\)/.test(c.query));
   note('아우터를 고르고 찾기: 아우터 카테고리만 묻고, 1등보다 많이 낮은 것(1002)은 빼고 "사진과 닮은 아우터"로 보여 준다', st2.on === 'outer' && !st2.go && !!rpc && Array.isArray(body.cats) && body.cats.includes('coat') && !body.cats.includes('hoodie') && !r.ai && /사진과 닮은 아우터/.test(r.tag) && !!q, JSON.stringify([st2, !!rpc, body.cats && body.cats.length, r, !!q]));
-  const rk = await v.page.evaluate(() => ({
-    color: [[20, 20, 22], [150, 150, 152], [30, 45, 80], [215, 197, 165]].map(window.vfindMainColor).join(','),
-    bonus: window.vfindRank([{ id: 1, similarity: 0.80, colors: ['red'] }, { id: 2, similarity: 0.79, colors: ['charcoal'] }], 'black').join(','),
-    none: window.vfindRank([{ id: 1, similarity: 0.40, colors: [] }], null).length,
-  }));
-  note('색 맞추기: 사진 색을 사이트 색으로(검정·회색·네이비·베이지), 같은 색 계열이면 살짝 앞으로, 1등도 낮으면 결과 없음', rk.color === 'black,grey,navy,beige' && rk.bonus === '2,1' && rk.none === 0, JSON.stringify(rk));
+  const rk = await v.page.evaluate(() => {
+    const red = window.vfindLab([200, 30, 40]), blue = window.vfindLab([30, 60, 200]), wine = window.vfindLab([150, 25, 40]);
+    const rows = [
+      { id: 1, similarity: 0.90, title: '방울 비니 블루', lab: blue }, { id: 2, similarity: 0.88, title: '방울 비니 레드', lab: red },
+      { id: 3, similarity: 0.87, title: '방울 비니 레드', lab: red }, { id: 4, similarity: 0.86, title: '와인 비니', lab: wine },
+      ...[5, 6, 7, 8].map((i) => ({ id: i, similarity: 0.85, title: '레드 ' + i, lab: red })),
+    ];
+    return { order: window.vfindRank(rows, red).join(','), none: window.vfindRank([{ id: 1, similarity: 0.40, title: 'x', lab: null }], null).length };
+  });
+  note('색 맞추기·겹침 빼기: 사진에서 읽은 색이 같은 것이 먼저, 아주 다른 색(파랑)은 빠지고, 이름이 같은 상품은 하나만, 1등도 낮으면 결과 없음', rk.order === '2,5,6,7,8,4' && rk.none === 0, JSON.stringify(rk));
   note('사진으로 찾기 화면 오류 없음', v.errors.length === 0, v.errors.slice(0, 2).join(' | '));
   // 12-10 사용자 요청: 올린 사진을 지우는 버튼
   await v.page.evaluate(() => document.querySelector('[data-hero=ai]').click()); await v.page.waitForTimeout(500);
