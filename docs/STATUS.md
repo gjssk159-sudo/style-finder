@@ -2,7 +2,7 @@
 > 덮어쓰기 문서. 지금 상태만 6KB 이하로 쓴다(`wc -c docs/STATUS.md`). 지난 일은 `docs/buildlog/`에. `/wrap`이 갱신한다.
 
 ## 0. 한 줄
-초대 기반으로 운영 중인 모바일 우선 PWA(https://myselectshop.vercel.app). AI 탭에 "사진·글 묘사로 내 폴더에서 비슷한 옷 찾기"(#25, 무료·기기 안 분석)를 올렸고, 추천 브랜드는 10곳으로 늘림.
+초대 기반으로 운영 중인 모바일 우선 PWA(https://myselectshop.vercel.app). AI 탭에 "사진으로 내 폴더에서 비슷한 옷 찾기"(#25, 12-26 개선: 글로 찾기 뺌·네모로 부분 고르기·옷 종류 8가지로 거름(DB 함수 match_products_v2, supabase/match-v2.sql 적용됨)·1등보다 0.09 넘게 낮으면 뺌·색 계열 가산, 무료·기기 안 분석)를 올렸고, 추천 브랜드는 10곳으로 늘림.
 
 ## 1. 다음 첫 작업
 12-10 배포: 방문 통계(#27) — Mypage → 운영 → 방문 통계(운영자 2계정만 봄, 공모전 계정은 기록만 제외, 사람 단위로 셈, 30초 새로고침). DB는 supabase/visits.sql(적용됨). 보는 사람은 sf_owner_ids()+visits.js OWNERS, 기록 제외는 sf_excluded_ids()+visits.js NO_TRACK·app.js·index.html 같이.
