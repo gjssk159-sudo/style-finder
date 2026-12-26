@@ -509,6 +509,11 @@ await p.evaluate(() => hideAiView());
     };
   });
   note('대시보드: 카드 4장 모두 화보 사진 3장씩(무료 사진) + 필름 질감 + 1/4 번호, 상자 5:4', d.shown && d.pics.every((x) => x === 3) && d.grain.every(Boolean) && d.n.join() === '1/4,2/4,3/4,4/4' && d.ratio.every((r) => r > 1.2 && r < 1.3), JSON.stringify([d.pics, d.grain, d.n, d.ratio]));
+  // 12-26 사용자 요청: 들어올 때마다 다른 화보 사진(카드마다 사진 묶음에서 3장씩 섞어 고름, 지난번 첫 사진은 피함)
+  const firsts = [];
+  for (let t = 0; t < 4; t++) { await vp.reload(); await vp.waitForTimeout(400); firsts.push(await vp.evaluate(() => [window.HERO_PICS.df[0], window.HERO_PICS.dn[0], window.HERO_PICS.winter[0]].join())); }
+  const changed = firsts.slice(1).every((f, k) => f.split(',').every((x, j) => x !== firsts[k].split(',')[j]));
+  note('대시보드 사진: 다시 들어올 때마다 카드 첫 사진이 바뀐다(4번 연속)', changed && new Set(firsts.join(',').split(',')).size >= 6, JSON.stringify(firsts.map((f) => f.split(',').map((x) => x.slice(-4)).join(' '))));
   note('대시보드: 글씨는 상자 안 아래쪽, 큰 영문 제목(30px 이상), LIVE 칩에 개수', d.inside.every(Boolean) && d.titleSize >= 30 && d.big === '12', JSON.stringify([d.inside, d.titleSize, d.big]));
   note('대시보드: 큰 제목(Taste Match·계절·New In·AI Finder)과 한글 머리말', JSON.stringify(d.titles) === JSON.stringify(['Taste Match', d.season.en.split(' ')[0], 'New In', 'AI Finder']) && d.eyebrows[0] === '취향 저격 추천 브랜드' && d.eyebrows[1] === d.season.title.replace('<br>', ' ') && d.eyebrows[2] === '내 폴더에 최근 들어온 상품', JSON.stringify([d.titles, d.eyebrows]));
   note('어울리는 브랜드 카드: 설명 줄에 추천 브랜드 앞 3곳(비슷한 것 먼저, 먼 것 마지막) + "외 N곳"', /^(SAFARISPOT · XLIM|XLIM · SAFARISPOT) · BAGSHOP 외 5곳$/.test(d.subs[0]), d.subs[0]);
